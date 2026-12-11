@@ -7,7 +7,10 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   User,
   SalesChannel,
+  Salon,
   Table,
+  TableSize,
+  TableOrientation,
   MenuItem,
   OrderItem,
   Order,
@@ -31,6 +34,7 @@ import {
 } from '../types/restaurant';
 import {
   INITIAL_USERS,
+  INITIAL_SALONS,
   INITIAL_TABLES,
   INITIAL_MENU_ITEMS,
   INITIAL_ORDERS,
@@ -43,6 +47,11 @@ import {
   INITIAL_DISCOUNTS,
   INITIAL_HISTORICAL_INVOICES,
 } from '../data/initialData';
+import {
+  findFreePosition,
+  getTableDimensions,
+  getTableRect,
+} from '../components/tables/tableLayoutUtils';
 
 export type ActiveScreen =
   | 'login'
@@ -70,15 +79,44 @@ interface RestaurantContextType {
   deviceMode: DeviceMode;
   setDeviceMode: (mode: DeviceMode) => void;
 
-  // Channel & Tables
+  // Channel, Salons & Tables
   selectedChannel: SalesChannel;
   setSelectedChannel: (channel: SalesChannel) => void;
   deliveryPlatform: 'Uber Eats' | 'Glovo' | 'Rappi';
   setDeliveryPlatform: (platform: 'Uber Eats' | 'Glovo' | 'Rappi') => void;
+  salons: Salon[];
   tables: Table[];
   setTables: React.Dispatch<React.SetStateAction<Table[]>>;
   selectedTable: Table | null;
   setSelectedTable: (table: Table | null) => void;
+  addSalon: (name: string) => { ok: boolean; salon?: Salon; reason?: string };
+  renameSalon: (salonId: string, newName: string) => { ok: boolean; reason?: string };
+  deleteSalon: (salonId: string) => { ok: boolean; reason?: string };
+  hasTableOpenAccount: (table: Table) => boolean;
+  addTable: (input: {
+    salonId: string;
+    number: number;
+    name?: string;
+    seats: number;
+    size?: TableSize;
+    orientation?: TableOrientation;
+  }) => { ok: boolean; table?: Table; reason?: string };
+  updateTableDetails: (
+    tableId: string,
+    updates: {
+      number: number;
+      name?: string;
+      seats: number;
+      size?: TableSize;
+      orientation?: TableOrientation;
+    }
+  ) => { ok: boolean; reason?: string };
+  deleteTable: (tableId: string) => { ok: boolean; reason?: string };
+  saveSalonLayout: (
+    salonId: string,
+    updatedTables: Array<Pick<Table, 'id' | 'x' | 'y' | 'size' | 'orientation'>>
+  ) => void;
+  resetAllTables: () => void;
 
   // Catalog & Cart
   menuItems: MenuItem[];
@@ -189,8 +227,66 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const [selectedChannel, setSelectedChannel] = useState<SalesChannel>('mesa');
   const [deliveryPlatform, setDeliveryPlatform] = useState<'Uber Eats' | 'Glovo' | 'Rappi'>('Uber Eats');
-  const [tables, setTables] = useState<Table[]>(INITIAL_TABLES);
+
+  const [salons, setSalons] = useState<Salon[]>(() => {
+    try {
+      const saved = localStorage.getItem('restaurante_salons_v1');
+      if (saved !== null) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return INITIAL_SALONS;
+  });
+
+  const [tables, setTables] = useState<Table[]>(() => {
+    try {
+      const savedV3 = localStorage.getItem('restaurante_tables_v3');
+      if (savedV3 !== null) {
+        const parsed = JSON.parse(savedV3);
+        if (Array.isArray(parsed)) return parsed;
+      }
+      const savedV2 = localStorage.getItem('restaurante_tables_v2');
+      if (savedV2 !== null) {
+        const parsedV2 = JSON.parse(savedV2);
+        if (Array.isArray(parsedV2)) {
+          const legacyDefaultIds = new Set([
+            't-101', 't-102', 't-103', 't-104', 't-105', 't-106',
+            't-201', 't-202', 't-203', 't-204',
+            't-301', 't-302', 't-303', 't-304',
+          ]);
+          const initialNums = new Set(INITIAL_TABLES.map((t) => t.number));
+          const customTables = parsedV2.filter(
+            (t: Table) => !legacyDefaultIds.has(t.id) && !initialNums.has(t.number)
+          );
+          return [...INITIAL_TABLES, ...customTables];
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return INITIAL_TABLES;
+  });
+
   const [selectedTable, setSelectedTable] = useState<Table | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('restaurante_salons_v1', JSON.stringify(salons));
+    } catch {
+      // ignore quota/storage errors
+    }
+  }, [salons]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('restaurante_tables_v3', JSON.stringify(tables));
+    } catch {
+      // ignore quota/storage errors
+    }
+  }, [tables]);
 
   // Backoffice States
   const [products, setProducts] = useState<ProductItem[]>(INITIAL_PRODUCTS);
@@ -297,7 +393,8 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       setCurrentScreen('channel_select');
       setDeviceMode('all_in_one');
     } else if (user.role === 'gerente') {
-      setCurrentScreen('reports');
+      setCurrentScreen('channel_select');
+      setDeviceMode('all_in_one');
     } else {
       setCurrentScreen('channel_select');
       setDeviceMode('tablet');
@@ -306,6 +403,11 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const logout = () => {
+    setShowPaymentModal(false);
+    setShowDiscountAuthModal(false);
+    setShowPreBillModal(false);
+    setShowSplitModal(false);
+    setModifierModalItem(null);
     setCurrentScreen('login');
     setActiveCartItems([]);
     setSelectedTable(null);
@@ -313,6 +415,10 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const startChannelOrder = (channel: SalesChannel, platform?: 'Uber Eats' | 'Glovo' | 'Rappi') => {
+    if (currentUser.role === 'mesero' && channel !== 'mesa') {
+      showToast('El perfil de Mesero solo tiene acceso al canal de Mesa');
+      return;
+    }
     setSelectedChannel(channel);
     if (platform) setDeliveryPlatform(platform);
 
@@ -436,7 +542,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       ? orders.find(
           (o) =>
             o.tableId === selectedTable.id &&
-            ['abierta', 'en_cocina', 'en_precuenta'].includes(o.status)
+            ['abierta', 'en_cocina', 'lista_para_servir', 'en_precuenta'].includes(o.status)
         )
       : null;
 
@@ -456,6 +562,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         total,
         notes: cartNotes,
         status: 'en_cocina',
+        kitchenDispatched: false,
       };
 
       setOrders((prev) => prev.map((o) => (o.id === existingOrder!.id ? updatedOrder : o)));
@@ -515,13 +622,33 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
 
     showToast('¡Comanda transmitida a cocina con éxito!');
+
+    if (currentUser.role === 'mesero') {
+      setActiveCartItems([]);
+      setCartNotes('');
+      setDiscountPercentage(0);
+      setDiscountAuthorizedBy(null);
+      setSelectedTable(null);
+      setCurrentScreen('channel_select');
+    }
   };
 
   const updateOrderStatus = (orderId: string, status: Order['status']) => {
     setOrders((prev) =>
       prev.map((o) => {
         if (o.id === orderId) {
-          return { ...o, status };
+          return {
+            ...o,
+            status,
+            ...(status === 'lista_para_servir'
+              ? {
+                  kitchenDispatched: true,
+                  items: o.items.map((item) =>
+                    item.status === 'entregado' ? item : { ...item, status: 'listo' }
+                  ),
+                }
+              : {}),
+          };
         }
         return o;
       })
@@ -547,6 +674,10 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const applyDiscount = (percentage: number, supervisorName: string) => {
+    if (currentUser.role === 'mesero' && !hasPermission('canApplyDiscounts')) {
+      showToast('Solo Cajero o Gerente puede aplicar descuentos');
+      return;
+    }
     setDiscountPercentage(percentage);
     setDiscountAuthorizedBy(supervisorName);
     addAuditLog(
@@ -573,6 +704,10 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       ) || null;
 
   const processPayment = (tenderEntries: PaymentEntry[]): PaymentTransaction | null => {
+    if (!hasPermission('accessCashier')) {
+      showToast('Solo Cajero o Gerente puede procesar cobros');
+      return null;
+    }
     let targetOrder = activeOrder;
 
     // If no existing saved order in kitchen, but there are active cart items, synthesize the order immediately
@@ -1117,6 +1252,338 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     showToast(`Mesa reasignada a ${newWaiterName}`);
   };
 
+  // --- DYNAMIC SALON & TABLE MANAGEMENT ---
+  const hasTableOpenAccount = (table: Table): boolean => {
+    if (
+      table.status === 'ocupada' ||
+      table.status === 'precuenta' ||
+      table.status === 'Occupied' ||
+      Boolean(table.currentOrderId)
+    ) {
+      return true;
+    }
+    return orders.some(
+      (o) =>
+        o.tableId === table.id &&
+        ['abierta', 'en_cocina', 'lista_para_servir', 'en_precuenta'].includes(o.status)
+    );
+  };
+
+  const isTableBusyForSalonDeletion = (table: Table): boolean => {
+    if (hasTableOpenAccount(table)) return true;
+    return table.status === 'reservada' || table.status === 'Reserved';
+  };
+
+  const addSalon = (rawName: string): { ok: boolean; salon?: Salon; reason?: string } => {
+    const cleanName = rawName.trim();
+    if (!cleanName) {
+      return { ok: false, reason: 'Ingresa un nombre válido para el salón.' };
+    }
+    const duplicate = salons.some(
+      (s) => s.name.trim().toLowerCase() === cleanName.toLowerCase()
+    );
+    if (duplicate) {
+      return { ok: false, reason: `Ya existe un salón llamado "${cleanName}".` };
+    }
+    const maxOrder = salons.reduce((acc, s) => Math.max(acc, s.order ?? 0), -1);
+    const newSalon: Salon = {
+      id: `salon-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      name: cleanName,
+      order: maxOrder + 1,
+    };
+    setSalons((prev) => [...prev, newSalon]);
+    addAuditLog('GESTIONAR_SALON', `Salón creado: ${cleanName}`, currentUser.name);
+    showToast(`Salón "${cleanName}" creado`);
+    return { ok: true, salon: newSalon };
+  };
+
+  const renameSalon = (salonId: string, rawNewName: string): { ok: boolean; reason?: string } => {
+    const cleanName = rawNewName.trim();
+    if (!cleanName) {
+      return { ok: false, reason: 'El nombre del salón no puede estar vacío.' };
+    }
+    const target = salons.find((s) => s.id === salonId);
+    if (!target) {
+      return { ok: false, reason: 'No se encontró el salón seleccionado.' };
+    }
+    const duplicate = salons.some(
+      (s) => s.id !== salonId && s.name.trim().toLowerCase() === cleanName.toLowerCase()
+    );
+    if (duplicate) {
+      return { ok: false, reason: `Ya existe otro salón con el nombre "${cleanName}".` };
+    }
+
+    setSalons((prev) =>
+      prev.map((s) => (s.id === salonId ? { ...s, name: cleanName } : s))
+    );
+    setTables((prev) =>
+      prev.map((t) => (t.salonId === salonId ? { ...t, salonName: cleanName } : t))
+    );
+    const salonTableIds = new Set(tables.filter((t) => t.salonId === salonId).map((t) => t.id));
+    setOrders((prev) =>
+      prev.map((o) => (o.tableId && salonTableIds.has(o.tableId) ? { ...o, salonName: cleanName } : o))
+    );
+    setSelectedTable((prev) => (prev && prev.salonId === salonId ? { ...prev, salonName: cleanName } : prev));
+
+    addAuditLog(
+      'GESTIONAR_SALON',
+      `Salón renombrado de "${target.name}" a "${cleanName}"`,
+      currentUser.name
+    );
+    showToast(`Salón actualizado a "${cleanName}"`);
+    return { ok: true };
+  };
+
+  const deleteSalon = (salonId: string): { ok: boolean; reason?: string } => {
+    const target = salons.find((s) => s.id === salonId);
+    if (!target) {
+      return { ok: false, reason: 'No se encontró el salón.' };
+    }
+    const salonTables = tables.filter((t) => t.salonId === salonId);
+    const activeTables = salonTables.filter(isTableBusyForSalonDeletion);
+    if (activeTables.length > 0) {
+      const sampleNumbers = activeTables.slice(0, 3).map((t) => t.number).join(', ');
+      return {
+        ok: false,
+        reason: `No se puede eliminar "${target.name}" porque tiene ${activeTables.length} mesa(s) con operaciones activas o reservas (Mesa ${sampleNumbers}).`,
+      };
+    }
+
+    setSalons((prev) => prev.filter((s) => s.id !== salonId));
+    setTables((prev) => prev.filter((t) => t.salonId !== salonId));
+    setSelectedTable((prev) => (prev && prev.salonId === salonId ? null : prev));
+
+    addAuditLog(
+      'GESTIONAR_SALON',
+      `Salón eliminado: ${target.name} (${salonTables.length} mesas libres removidas)`,
+      currentUser.name
+    );
+    showToast(`Salón "${target.name}" eliminado`);
+    return { ok: true };
+  };
+
+  const addTable = (input: {
+    salonId: string;
+    number: number;
+    name?: string;
+    seats: number;
+    size?: TableSize;
+    orientation?: TableOrientation;
+  }): { ok: boolean; table?: Table; reason?: string } => {
+    const salon = salons.find((s) => s.id === input.salonId);
+    if (!salon) {
+      return { ok: false, reason: 'Selecciona un salón válido para agregar la mesa.' };
+    }
+    const num = Math.floor(Number(input.number));
+    if (!Number.isFinite(num) || num <= 0) {
+      return { ok: false, reason: 'El número de mesa debe ser mayor a 0.' };
+    }
+    const duplicateNum = tables.some((t) => t.number === num);
+    if (duplicateNum) {
+      return { ok: false, reason: `Ya existe una mesa registrada con el número #${num}.` };
+    }
+
+    const size: TableSize = input.size || 'medium';
+    const orientation: TableOrientation = input.orientation || 'horizontal';
+    const { width, height } = getTableDimensions(size, orientation);
+    const salonTables = tables.filter((t) => t.salonId === salon.id);
+    const existingRects = salonTables.map((t, idx) => getTableRect(t, idx));
+    const { x, y } = findFreePosition(28, 28, width, height, existingRects, 1080);
+
+    const newTable: Table = {
+      id: `t-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+      number: num,
+      name: input.name?.trim() || `Mesa ${num}`,
+      salonId: salon.id,
+      salonName: salon.name,
+      seats: Math.max(1, Math.floor(Number(input.seats) || 4)),
+      status: 'libre',
+      x,
+      y,
+      size,
+      orientation,
+    };
+
+    setTables((prev) => [...prev, newTable]);
+    addAuditLog(
+      'GESTIONAR_SALON',
+      `Mesa agregada: ${newTable.name} (#${newTable.number}) en ${salon.name}`,
+      currentUser.name
+    );
+    showToast(`${newTable.name} agregada en ${salon.name}`);
+    return { ok: true, table: newTable };
+  };
+
+  const updateTableDetails = (
+    tableId: string,
+    updates: {
+      number: number;
+      name?: string;
+      seats: number;
+      size?: TableSize;
+      orientation?: TableOrientation;
+    }
+  ): { ok: boolean; reason?: string } => {
+    const existing = tables.find((t) => t.id === tableId);
+    if (!existing) {
+      return { ok: false, reason: 'Mesa no encontrada.' };
+    }
+    const num = Math.floor(Number(updates.number));
+    if (!Number.isFinite(num) || num <= 0) {
+      return { ok: false, reason: 'El número de mesa debe ser mayor a 0.' };
+    }
+    const duplicateNum = tables.some((t) => t.id !== tableId && t.number === num);
+    if (duplicateNum) {
+      return { ok: false, reason: `El número #${num} ya está asignado a otra mesa.` };
+    }
+
+    const nextSize: TableSize = updates.size || existing.size || 'medium';
+    const nextOrientation: TableOrientation = updates.orientation || existing.orientation || 'horizontal';
+    const { width, height } = getTableDimensions(nextSize, nextOrientation);
+    const otherRects = tables
+      .filter((t) => t.salonId === existing.salonId && t.id !== tableId)
+      .map((t, idx) => getTableRect(t, idx));
+    const currentRect = getTableRect(existing);
+    const resolvedPos = findFreePosition(currentRect.x, currentRect.y, width, height, otherRects, 1080);
+
+    const nextName = updates.name?.trim() || `Mesa ${num}`;
+    const nextSeats = Math.max(1, Math.floor(Number(updates.seats) || existing.seats));
+
+    setTables((prev) =>
+      prev.map((t) =>
+        t.id === tableId
+          ? {
+              ...t,
+              number: num,
+              name: nextName,
+              seats: nextSeats,
+              size: nextSize,
+              orientation: nextOrientation,
+              x: resolvedPos.x,
+              y: resolvedPos.y,
+            }
+          : t
+      )
+    );
+
+    setOrders((prev) =>
+      prev.map((o) => (o.tableId === tableId ? { ...o, tableNumber: num } : o))
+    );
+    setSelectedTable((prev) =>
+      prev && prev.id === tableId
+        ? {
+            ...prev,
+            number: num,
+            name: nextName,
+            seats: nextSeats,
+            size: nextSize,
+            orientation: nextOrientation,
+            x: resolvedPos.x,
+            y: resolvedPos.y,
+          }
+        : prev
+    );
+
+    addAuditLog(
+      'GESTIONAR_SALON',
+      `Mesa actualizada: ${nextName} (#${num}) · ${nextSeats} plazas`,
+      currentUser.name
+    );
+    showToast(`${nextName} (#${num}) actualizada`);
+    return { ok: true };
+  };
+
+  const deleteTable = (tableId: string): { ok: boolean; reason?: string } => {
+    const target = tables.find((t) => t.id === tableId);
+    if (!target) {
+      return { ok: false, reason: 'No se encontró la mesa.' };
+    }
+    if (hasTableOpenAccount(target)) {
+      return {
+        ok: false,
+        reason: `No se puede eliminar ${target.name || `Mesa ${target.number}`} porque tiene una cuenta abierta o comanda activa.`,
+      };
+    }
+
+    setTables((prev) => prev.filter((t) => t.id !== tableId));
+    setSelectedTable((prev) => (prev && prev.id === tableId ? null : prev));
+    addAuditLog(
+      'GESTIONAR_SALON',
+      `Mesa eliminada: ${target.name || `Mesa ${target.number}`} (#${target.number}) de ${target.salonName}`,
+      currentUser.name
+    );
+    showToast(`${target.name || `Mesa ${target.number}`} eliminada`);
+    return { ok: true };
+  };
+
+  const saveSalonLayout = (
+    salonId: string,
+    updatedTables: Array<Pick<Table, 'id' | 'x' | 'y' | 'size' | 'orientation'>>
+  ) => {
+    const mapById = new Map(updatedTables.map((u) => [u.id, u]));
+    setTables((prev) =>
+      prev.map((t) => {
+        if (t.salonId !== salonId) return t;
+        const patch = mapById.get(t.id);
+        if (!patch) return t;
+        return {
+          ...t,
+          x: patch.x,
+          y: patch.y,
+          size: patch.size,
+          orientation: patch.orientation,
+        };
+      })
+    );
+    const salon = salons.find((s) => s.id === salonId);
+    addAuditLog(
+      'GESTIONAR_SALON',
+      `Distribución guardada para ${salon?.name || 'salón'} (${updatedTables.length} mesas)`,
+      currentUser.name
+    );
+    showToast(`Distribución de ${salon?.name || 'salón'} guardada correctamente`);
+  };
+
+  const resetAllTables = () => {
+    setTables((prev) =>
+      prev.map((t) => ({
+        ...t,
+        status: 'libre',
+        currentOrderId: undefined,
+        waiterId: undefined,
+        waiterName: undefined,
+        totalAmount: undefined,
+        guestsCount: undefined,
+        openedAt: undefined,
+        reservationInfo: undefined,
+      }))
+    );
+
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.channel === 'mesa' &&
+        ['abierta', 'en_cocina', 'lista_para_servir', 'en_precuenta'].includes(o.status)
+          ? { ...o, status: 'cancelada' }
+          : o
+      )
+    );
+
+    if (selectedChannel === 'mesa' || selectedTable !== null) {
+      setSelectedTable(null);
+      setActiveCartItems([]);
+      setCartNotes('');
+      setDiscountPercentage(0);
+      setDiscountAuthorizedBy(null);
+    }
+
+    addAuditLog(
+      'CAMBIAR_ESTADO_MESA',
+      'Reinicio masivo de todas las mesas a estado Disponible',
+      currentUser.name
+    );
+    showToast('Todas las mesas han sido reiniciadas a estado disponible');
+  };
+
   const performCashCut = (amountCounted: number) => {
     const diff = +(amountCounted - cashShift.expectedCashInDrawer).toFixed(2);
     addAuditLog(
@@ -1294,10 +1761,20 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         setSelectedChannel,
         deliveryPlatform,
         setDeliveryPlatform,
+        salons,
         tables,
         setTables,
         selectedTable,
         setSelectedTable,
+        addSalon,
+        renameSalon,
+        deleteSalon,
+        hasTableOpenAccount,
+        addTable,
+        updateTableDetails,
+        deleteTable,
+        saveSalonLayout,
+        resetAllTables,
         menuItems,
         setMenuItems,
         activeCartItems,

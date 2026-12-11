@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useRestaurant } from '../../context/RestaurantContext';
+import { useAccessibleDialog } from '../common/useAccessibleDialog';
 import {
   MenuItem,
   ModifierGroup,
@@ -59,6 +60,7 @@ export const ModifierModal: React.FC = () => {
     Record<string, ActiveComponentSelection['selectedOption']>
   >({});
   const [specialNotes, setSpecialNotes] = useState<string>('');
+  const dialogRef = useAccessibleDialog(Boolean(modifierModalItem), () => setModifierModalItem(null));
 
   useEffect(() => {
     if (!modifierModalItem) return;
@@ -228,35 +230,39 @@ export const ModifierModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-fadeIn font-sans">
-      <div className="w-full max-w-4xl bg-white border border-slate-300 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) setModifierModalItem(null);
+      }}
+      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-fadeIn motion-reduce:animate-none font-sans"
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modifier-modal-title"
+        tabIndex={-1}
+        className="w-full max-w-4xl bg-white border border-slate-300 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] outline-none"
+      >
         {/* Header */}
         <div className="bg-slate-100 px-6 py-4 border-b border-slate-200 flex items-center justify-between">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono font-extrabold uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded border border-emerald-300">
-                ESCALA: MENÚ → PRODUCTOS INTERNOS CON ORDEN & MODIFICADORES
-              </span>
-              {modifierModalItem.allowDiscounts === false && (
-                <span className="text-[10px] font-bold bg-rose-100 text-rose-800 px-2 py-0.5 rounded border border-rose-300">
-                  🛡️ Margen Protegido (Sin Descuentos)
-                </span>
-              )}
-            </div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 uppercase tracking-tight mt-1">
+            <h2 id="modifier-modal-title" className="text-xl sm:text-2xl font-black text-slate-900 uppercase tracking-tight">
               {modifierModalItem.name}
             </h2>
-            <div className="flex items-center gap-3 text-xs text-slate-500 mt-0.5">
-              <span>Categoría: <strong className="text-slate-800 uppercase">{modifierModalItem.category}</strong></span>
-              <span>• Canal: <strong className="text-emerald-700 uppercase">{selectedChannel}</strong></span>
-              <span>• Precio Base: <strong className="text-slate-800 font-mono">${basePrice.toFixed(2)}</strong></span>
+            <div className="flex items-center gap-3 text-xs text-slate-600 mt-0.5">
+              <span>Categoría: <strong className="text-slate-900 uppercase">{modifierModalItem.category}</strong></span>
+              <span>• Canal: <strong className="text-emerald-800 uppercase">{selectedChannel}</strong></span>
+              <span>• Precio Base: <strong className="text-slate-900 font-mono">${basePrice.toFixed(2)}</strong></span>
             </div>
           </div>
           <button
+            type="button"
+            aria-label="Cerrar selector de modificadores"
             onClick={() => setModifierModalItem(null)}
-            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-200 rounded-xl transition cursor-pointer"
+            className="min-w-10 min-h-10 flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-200 rounded-xl transition cursor-pointer"
           >
-            <X className="w-6 h-6" />
+            <X className="w-6 h-6" aria-hidden="true" />
           </button>
         </div>
 
@@ -266,28 +272,30 @@ export const ModifierModal: React.FC = () => {
           <div className="p-5 sm:p-6 flex flex-col justify-between space-y-4 bg-white overflow-y-auto">
             <div>
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-wider block">
+                <h3 className="text-xs font-mono font-bold text-slate-600 uppercase tracking-wider block">
                   1. PRODUCTOS INTERNOS EN SECUENCIA DE ORDEN:
-                </span>
-                <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                </h3>
+                <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                   {componentsList.length} Componentes
                 </span>
               </div>
 
-              <div className="space-y-3">
+              <ul className="space-y-3">
                 {componentsList.map((comp) => {
                   const isSelected = activeComponent?.id === comp.id;
                   const currentOpt = componentSelections[comp.id] || comp.selectedOption;
                   const isCocinaInterna = comp.preparationType === 'cocina_interna';
 
                   return (
-                    <div
-                      key={comp.id}
+                    <li key={comp.id}>
+                    <button
+                      type="button"
+                      aria-pressed={isSelected}
                       onClick={() => setActiveComponentId(comp.id)}
-                      className={`border-2 rounded-2xl p-3.5 flex items-start justify-between cursor-pointer transition ${
+                      className={`w-full text-left border-2 rounded-2xl p-3.5 flex items-start justify-between cursor-pointer transition ${
                         isSelected
-                          ? 'border-emerald-600 bg-emerald-50/70 shadow-sm ring-1 ring-emerald-500/30'
-                          : 'border-slate-200 bg-slate-50/80 hover:border-slate-300 hover:bg-slate-50'
+                          ? 'border-emerald-700 bg-emerald-50/70 shadow-sm ring-1 ring-emerald-600/30'
+                          : 'border-slate-500 bg-slate-50/80 hover:border-slate-700 hover:bg-slate-50'
                       }`}
                     >
                       <div className="flex-1 pr-2">
@@ -308,12 +316,12 @@ export const ModifierModal: React.FC = () => {
                             >
                               {isCocinaInterna ? (
                                 <>
-                                  <Flame className="w-3 h-3 text-amber-600" />
+                                  <Flame className="w-3 h-3 text-amber-700" aria-hidden="true" />
                                   <span>Cocina Interna ({comp.station || 'parrilla'})</span>
                                 </>
                               ) : (
                                 <>
-                                  <Zap className="w-3 h-3 text-sky-600" />
+                                  <Zap className="w-3 h-3 text-sky-700" aria-hidden="true" />
                                   <span>Solo Armado con Menú</span>
                                 </>
                               )}
@@ -345,29 +353,32 @@ export const ModifierModal: React.FC = () => {
                       <div
                         className={`p-2 rounded-xl border flex items-center justify-center transition flex-shrink-0 mt-1 ${
                           isSelected
-                            ? 'bg-emerald-600 text-white border-emerald-600'
-                            : 'bg-white text-slate-500 border-slate-300'
+                            ? 'bg-emerald-700 text-white border-emerald-700'
+                            : 'bg-white text-slate-600 border-slate-300'
                         }`}
+                        aria-hidden="true"
                       >
                         <ArrowLeftRight className="w-4 h-4" />
                       </div>
-                    </div>
+                    </button>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
 
               {/* Special Kitchen Notes */}
               <div className="mt-5 pt-4 border-t border-slate-200">
-                <label className="block text-xs font-mono font-bold text-slate-600 uppercase mb-1.5 flex items-center gap-1.5">
-                  <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
+                <label htmlFor="modifier-special-notes" className="block text-xs font-mono font-bold text-slate-700 uppercase mb-1.5 flex items-center gap-1.5">
+                  <MessageSquare className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
                   INDICACIONES ESPECIALES PARA COCINA O ARMADO:
                 </label>
                 <textarea
+                  id="modifier-special-notes"
                   value={specialNotes}
                   onChange={(e) => setSpecialNotes(e.target.value)}
                   placeholder="Ej: 'Carne bien cocida en plancha', 'Sin sal agregada', 'Empaque térmico individual'..."
                   rows={2}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-emerald-600 transition shadow-2xs"
+                  className="w-full bg-slate-50 border border-slate-500 rounded-xl p-2.5 text-xs text-slate-900 placeholder-slate-600 focus:bg-white focus-visible:border-emerald-700 transition shadow-2xs"
                 />
               </div>
             </div>
@@ -375,16 +386,16 @@ export const ModifierModal: React.FC = () => {
             {/* Quick Pricing Breakdown */}
             <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 flex items-center justify-between mt-3 text-xs shadow-2xs">
               <div>
-                <span className="text-slate-500 font-medium block">
+                <span className="text-slate-600 font-medium block">
                   Precio Base (${basePrice.toFixed(2)}) + Ajustes Modificadores (${modifiersDelta >= 0 ? `+${modifiersDelta.toFixed(2)}` : modifiersDelta.toFixed(2)}):
                 </span>
-                <span className="text-[11px] text-emerald-700 font-semibold">
+                <span className="text-[11px] text-emerald-800 font-semibold">
                   Tarifa configurada para canal {selectedChannel.toUpperCase()}
                 </span>
               </div>
               <div className="text-right">
-                <span className="text-xs text-slate-400 block font-mono">TOTAL ITEM</span>
-                <span className="text-xl font-black text-emerald-700 font-mono">
+                <span className="text-xs text-slate-600 block font-mono">TOTAL ITEM</span>
+                <span className="text-xl font-black text-emerald-800 font-mono">
                   ${totalPrice.toFixed(2)}
                 </span>
               </div>
@@ -396,9 +407,9 @@ export const ModifierModal: React.FC = () => {
             <div>
               <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-200">
                 <div>
-                  <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-wider block">
+                  <h3 id="modifier-options-heading" className="text-xs font-mono font-bold text-slate-600 uppercase tracking-wider block">
                     2. MODIFICADORES & SUSTITUCIONES:
-                  </span>
+                  </h3>
                   {activeComponent && (
                     <div className="flex items-center gap-2 mt-1">
                       {activeComponent.order && (
@@ -429,7 +440,11 @@ export const ModifierModal: React.FC = () => {
               </div>
 
               {activeComponent ? (
-                <div className="space-y-2.5">
+                <div
+                  role="group"
+                  aria-labelledby="modifier-options-heading"
+                  className="space-y-2.5"
+                >
                   {activeComponent.options.map((opt) => {
                     const isSelected =
                       (componentSelections[activeComponent.id]?.id ||
@@ -439,34 +454,36 @@ export const ModifierModal: React.FC = () => {
                       <button
                         key={opt.id}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => handleSelectOption(activeComponent.id, opt)}
                         className={`w-full border-2 rounded-2xl p-3.5 flex items-center justify-between text-left transition cursor-pointer active:scale-98 ${
                           isSelected
-                            ? 'border-emerald-600 bg-white text-slate-900 shadow-sm ring-1 ring-emerald-500'
-                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                            ? 'border-emerald-700 bg-white text-slate-900 shadow-sm ring-1 ring-emerald-600'
+                            : 'border-slate-500 bg-white text-slate-800 hover:border-slate-700 hover:bg-slate-50'
                         }`}
                       >
                         <div className="flex items-center gap-3">
                           <div
                             className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition flex-shrink-0 ${
                               isSelected
-                                ? 'border-emerald-600 bg-emerald-600 text-white'
-                                : 'border-slate-300'
+                                ? 'border-emerald-700 bg-emerald-700 text-white'
+                                : 'border-slate-500'
                             }`}
+                            aria-hidden="true"
                           >
-                            {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                            {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" />}
                           </div>
                           <div>
                             <span className="text-xs sm:text-sm font-bold block leading-tight">
                               {opt.name}
                             </span>
                             {opt.isDefault && (
-                              <span className="text-[10px] text-slate-500 uppercase font-mono">
+                              <span className="text-[10px] text-slate-600 uppercase font-mono">
                                 (Receta Base / Predeterminada)
                               </span>
                             )}
                             {opt.substituteProductId && (
-                              <span className="text-[10px] text-slate-400 block font-mono">
+                              <span className="text-[10px] text-slate-600 block font-mono">
                                 Insumo catálogo: {opt.substituteProductId}
                               </span>
                             )}
@@ -476,7 +493,7 @@ export const ModifierModal: React.FC = () => {
                         {/* Cost Status Badge */}
                         <div className="flex items-center gap-2 flex-shrink-0">
                           {opt.priceDelta === 0 ? (
-                            <span className="text-[10px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-1 rounded-xl">
+                            <span className="text-[10px] font-bold text-slate-700 bg-slate-100 border border-slate-300 px-2 py-1 rounded-xl">
                               Sin Costo ($0.00)
                             </span>
                           ) : opt.priceDelta > 0 ? (
@@ -494,8 +511,8 @@ export const ModifierModal: React.FC = () => {
                   })}
                 </div>
               ) : (
-                <div className="py-12 text-center text-xs text-slate-400">
-                  Seleccione un producto a la izquierda para ver y cambiar sus modificaciones.
+                <div className="py-12 text-center text-xs text-slate-600">
+                  Selecciona un componente en la lista de Productos Internos para ver y cambiar sus modificaciones.
                 </div>
               )}
             </div>
@@ -505,7 +522,7 @@ export const ModifierModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setModifierModalItem(null)}
-                className="px-4 py-2.5 border border-slate-300 hover:bg-slate-200 rounded-xl text-xs font-bold text-slate-700 transition cursor-pointer"
+                className="px-4 py-2.5 min-h-10 border border-slate-500 hover:bg-slate-200 rounded-xl text-xs font-bold text-slate-800 transition cursor-pointer"
               >
                 Cancelar
               </button>
@@ -513,10 +530,10 @@ export const ModifierModal: React.FC = () => {
               <button
                 type="button"
                 onClick={handleConfirm}
-                className="flex-1 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-black py-3 px-6 rounded-xl shadow-md transition text-sm uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
+                className="flex-1 bg-emerald-700 hover:bg-emerald-800 active:scale-98 text-white font-black py-3 px-6 min-h-11 rounded-xl shadow-md transition text-sm uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>AGREGAR A LA COMANDA</span>
-                <span className="font-mono bg-emerald-700 px-2.5 py-0.5 rounded text-xs text-white">
+                <span className="font-mono bg-emerald-900 px-2.5 py-0.5 rounded text-xs text-white">
                   ${totalPrice.toFixed(2)}
                 </span>
               </button>

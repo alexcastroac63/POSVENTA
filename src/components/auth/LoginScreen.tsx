@@ -5,248 +5,399 @@
 
 import React, { useState } from 'react';
 import { useRestaurant } from '../../context/RestaurantContext';
-import { INITIAL_USERS } from '../../data/initialData';
+import { SkipLink } from '../common/SkipLink';
+import { AppFooter } from '../layout/AppFooter';
 import {
   ShoppingCart,
   Lock,
   User as UserIcon,
-  Store,
-  MonitorCheck,
-  ShieldCheck,
-  ArrowRight,
-  ChefHat,
+  KeyRound,
+  Delete,
+  Keyboard,
 } from 'lucide-react';
 
+type LoginMode = 'credentials' | 'pin';
+
+const normalizeText = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+
 export const LoginScreen: React.FC = () => {
-  const { login, branch, setCurrentScreen, setDeviceMode, showToast } = useRestaurant();
+  const { login, branch, users } = useRestaurant();
+  const [loginMode, setLoginMode] = useState<LoginMode>('credentials');
   const [username, setUsername] = useState('sofia');
   const [password, setPassword] = useState('••••••••');
+  const [pin, setPin] = useState('');
+  const [showKeypad, setShowKeypad] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleToggleLoginMode = () => {
+    setLoginMode((prev) => (prev === 'credentials' ? 'pin' : 'credentials'));
+    setErrorMsg('');
+    setPin('');
+  };
+
+  const handleCredentialsSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const matched = INITIAL_USERS.find(
+    const q = normalizeText(username);
+    if (!q) {
+      setErrorMsg('Ingresa tu usuario o rol para continuar.');
+      return;
+    }
+    if (!password.trim()) {
+      setErrorMsg('Ingresa tu clave de acceso.');
+      return;
+    }
+
+    const matched = users.find(
       (u) =>
-        u.name.toLowerCase().includes(username.toLowerCase()) ||
-        u.role.toLowerCase() === username.toLowerCase() ||
-        u.id.includes(username.toLowerCase())
+        normalizeText(u.name).includes(q) ||
+        normalizeText(u.role) === q ||
+        normalizeText(u.id).includes(q)
     );
 
-    if (matched) {
-      login(matched);
-    } else {
-      login(INITIAL_USERS[0]);
+    if (!matched) {
+      setErrorMsg('Usuario no encontrado. Prueba con Sofia, Carlos, Rodrigo o Elena.');
+      return;
     }
+
+    setErrorMsg('');
+    login(matched);
+  };
+
+  const handlePinDigit = (digit: string) => {
+    setErrorMsg('');
+    setPin((prev) => (prev.length < 4 ? `${prev}${digit}` : prev));
+  };
+
+  const handlePinBackspace = () => {
+    setErrorMsg('');
+    setPin((prev) => prev.slice(0, -1));
+  };
+
+  const handlePinClear = () => {
+    setErrorMsg('');
+    setPin('');
+  };
+
+  const handlePinSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pin.length !== 4) {
+      setErrorMsg('Ingresa un PIN numérico de 4 dígitos.');
+      return;
+    }
+
+    const matched = users.find((u) => u.pin === pin);
+    if (!matched) {
+      setErrorMsg('PIN incorrecto. Verifica los 4 dígitos e intenta de nuevo.');
+      return;
+    }
+
+    setErrorMsg('');
+    login(matched);
   };
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-between font-sans">
+      <SkipLink targetId="main-content" label="Saltar al inicio de sesión" />
       {/* Clean Executive Top Bar */}
       <header className="px-6 py-4 bg-white border-b border-slate-200 flex items-center justify-between shadow-2xs">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-xs">
+          <div className="w-9 h-9 rounded-xl bg-emerald-700 flex items-center justify-center text-white shadow-xs" aria-hidden="true">
             <ShoppingCart className="w-5 h-5" />
           </div>
           <div>
             <h1 className="text-sm font-black text-slate-900 uppercase tracking-tight">
               RESTO-XYZ POS OMNICANAL
             </h1>
-            <span className="text-[11px] text-slate-500 font-medium">Terminal POS Punto de Venta</span>
+            <span className="text-[11px] text-slate-600 font-medium">Terminal POS Punto de Venta</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-1.5 rounded-xl text-xs font-semibold">
-          <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+        <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-300 text-emerald-900 px-3 py-1.5 rounded-xl text-xs font-semibold">
+          <span className="w-2 h-2 rounded-full bg-emerald-700 animate-pulse motion-reduce:animate-none" aria-hidden="true"></span>
           <span>{branch} • En Línea</span>
         </div>
       </header>
 
       {/* Main Login Canvas */}
-      <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        <div className="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-8 shadow-md flex flex-col items-center">
-          {/* Round Green Cart Icon (Wireframe Logo) */}
-          <div className="w-20 h-20 rounded-full bg-emerald-600 border-4 border-emerald-100 flex items-center justify-center shadow-md mb-5">
-            <ShoppingCart className="w-10 h-10 text-white" />
+      <main id="main-content" tabIndex={-1} className="flex-1 flex items-center justify-center p-4 sm:p-8 outline-none">
+        <div className="w-full max-w-lg bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-md flex flex-col items-center">
+          {/* Round Green Cart Icon */}
+          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-emerald-700 border-4 border-emerald-100 flex items-center justify-center shadow-md mb-4" aria-hidden="true">
+            <ShoppingCart className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
           </div>
 
           <h2 className="text-2xl font-black text-slate-900 tracking-tight uppercase mb-1">
             Iniciar Sesión
           </h2>
-          <p className="text-xs text-slate-500 mb-6 text-center">
-            Sistema de Administración Omnicanal de Restaurantes
+          <p className="text-xs text-slate-600 mb-5 text-center">
+            {loginMode === 'credentials'
+              ? 'Acceso con Usuario y Clave'
+              : 'Acceso rápido con PIN numérico de 4 dígitos'}
           </p>
 
-          <form onSubmit={handleSubmit} className="w-full space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
-                <UserIcon className="w-3.5 h-3.5 text-emerald-600" /> Usuario:
-              </label>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition shadow-2xs"
-                placeholder="Ej: sofia o cajero"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-emerald-600" /> Clave:
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition tracking-widest shadow-2xs"
-                placeholder="••••••••"
-              />
-            </div>
-
-            {errorMsg && <p className="text-rose-600 text-xs text-center font-medium">{errorMsg}</p>}
-
-            <button
-              type="submit"
-              className="w-full mt-2 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold py-3.5 px-4 rounded-xl shadow-md transition text-sm uppercase tracking-wider cursor-pointer"
-            >
-              Ingresar al Sistema
-            </button>
-          </form>
-
-            {/* Standalone Complementary Applications Section (Outside POS) */}
-            <div className="w-full mt-6 pt-5 border-t border-slate-200 space-y-3">
-              <div className="text-center mb-1">
-                <span className="text-[10px] font-mono font-black text-slate-500 uppercase tracking-wider block">
-                  APLICACIONES COMPLEMENTARIAS INDEPENDIENTES
-                </span>
-                <span className="text-[11px] text-slate-400">
-                  Acceso directo fuera del terminal de punto de venta (POS)
-                </span>
-              </div>
-
-              {/* 1. KDS Kitchen Display System Standalone Card */}
-              <div className="bg-gradient-to-br from-amber-950 via-slate-900 to-slate-900 text-white p-4 rounded-2xl shadow-md border border-amber-800/60">
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-2">
-                    <div className="p-1.5 bg-amber-500/20 text-amber-400 rounded-lg border border-amber-500/30">
-                      <ChefHat className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-black uppercase tracking-wider text-amber-300">
-                        KDS Pantalla de Cocina
-                      </h4>
-                      <p className="text-[10px] text-slate-400 font-medium">
-                        Sistema industrial para monitor de comandas y cocción
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-[9px] font-mono font-bold bg-amber-500/30 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded">
-                    KDS COCINA
-                  </span>
+          {loginMode === 'credentials' ? (
+            <div className="w-full space-y-5">
+              <form onSubmit={handleCredentialsSubmit} className="w-full space-y-4">
+                <div>
+                  <label htmlFor="login-username" className="block text-xs font-bold text-slate-800 mb-1 flex items-center gap-1.5">
+                    <UserIcon className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> Usuario:
+                  </label>
+                  <input
+                    id="login-username"
+                    type="text"
+                    autoComplete="username"
+                    value={username}
+                    onChange={(e) => {
+                      setUsername(e.target.value);
+                      setErrorMsg('');
+                    }}
+                    aria-invalid={Boolean(errorMsg)}
+                    aria-describedby={errorMsg ? 'login-error' : undefined}
+                    className="w-full bg-slate-50 border border-slate-500 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-600 focus:bg-white focus-visible:border-emerald-700 transition shadow-2xs"
+                    placeholder="Ej: sofia, carlos, rodrigo o elena"
+                  />
                 </div>
 
-                <p className="text-[11px] text-slate-300 leading-relaxed mb-3">
-                  Recepción de órdenes por estaciones (parrilla, freidora, barra y pase), cronómetros de preparación, semáforos de demora y timbres sonoros.
-                </p>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCurrentScreen('kds');
-                    setDeviceMode('kds_monitor');
-                    showToast('Iniciando KDS - Pantalla de Cocina');
-                  }}
-                  className="w-full py-2.5 px-3 bg-amber-600 hover:bg-amber-500 text-slate-950 font-black rounded-xl text-xs transition flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-98"
-                >
-                  <ChefHat className="w-3.5 h-3.5" />
-                  <span>Abrir KDS Pantalla de Cocina</span>
-                  <ArrowRight className="w-3.5 h-3.5 ml-auto" />
-                </button>
-              </div>
-
-              {/* 2. Backoffice Administration Standalone Card */}
-              <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white p-4 rounded-2xl shadow-md border border-slate-700">
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-2">
-                    <div className="p-1.5 bg-emerald-500/20 text-emerald-400 rounded-lg border border-emerald-500/30">
-                      <ShieldCheck className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-black uppercase tracking-wider text-white">
-                        Administración & Backoffice
-                      </h4>
-                      <p className="text-[10px] text-slate-400 font-medium">
-                        Portal central de configuración y catálogo maestro
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-[9px] font-mono font-bold bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 px-1.5 py-0.5 rounded">
-                    BACKOFFICE
-                  </span>
+                <div>
+                  <label htmlFor="login-password" className="block text-xs font-bold text-slate-800 mb-1 flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> Clave:
+                  </label>
+                  <input
+                    id="login-password"
+                    type="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setErrorMsg('');
+                    }}
+                    aria-invalid={Boolean(errorMsg)}
+                    aria-describedby={errorMsg ? 'login-error' : undefined}
+                    className="w-full bg-slate-50 border border-slate-500 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-600 focus:bg-white focus-visible:border-emerald-700 transition tracking-widest shadow-2xs"
+                    placeholder="••••••••"
+                  />
                 </div>
 
-                <p className="text-[11px] text-slate-300 leading-relaxed mb-3">
-                  Maestro de <strong>productos</strong> (cocina vs armado), <strong>canales de venta</strong>, <strong>usuarios</strong>, <strong>perfiles RBAC</strong>, <strong>menús omnicanal</strong> y <strong>descuentos</strong>.
-                </p>
+                {errorMsg && (
+                  <p id="login-error" role="alert" className="text-rose-700 text-xs text-center font-semibold">
+                    {errorMsg}
+                  </p>
+                )}
 
                 <button
-                  type="button"
-                  onClick={() => {
-                    setCurrentScreen('admin_config');
-                    showToast('Ingresando al Portal de Configuración y Backoffice');
-                  }}
-                  className="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-98"
+                  type="submit"
+                  className="w-full mt-2 bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white font-bold py-3.5 px-4 min-h-11 rounded-xl shadow-md transition text-sm uppercase tracking-wider cursor-pointer"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Acceder a Administración Backoffice</span>
-                  <ArrowRight className="w-3.5 h-3.5 ml-auto" />
+                  Ingresar al Sistema
                 </button>
-              </div>
-            </div>
+              </form>
 
-            {/* Quick Persona Access */}
-            <div className="w-full mt-5 pt-4 border-t border-slate-100">
-              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2.5 text-center">
-                O Acceso Rápido al Terminal POS por Ficha:
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                {INITIAL_USERS.map((user) => (
+              <section aria-labelledby="test-users-heading" className="pt-4 border-t border-slate-200">
+                <h3
+                  id="test-users-heading"
+                  className="text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-2.5 text-center"
+                >
+                  Usuarios de Prueba (Acceso Rápido)
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {users.map((u) => {
+                    const roleBadgeClass =
+                      u.role === 'gerente'
+                        ? 'bg-indigo-50 text-indigo-900 border-indigo-400'
+                        : u.role === 'cajero'
+                        ? 'bg-amber-50 text-amber-900 border-amber-400'
+                        : u.role === 'chef'
+                        ? 'bg-rose-50 text-rose-900 border-rose-400'
+                        : 'bg-emerald-50 text-emerald-900 border-emerald-400';
+
+                    const roleLabel =
+                      u.role === 'gerente'
+                        ? 'Gerente'
+                        : u.role === 'cajero'
+                        ? 'Cajero'
+                        : u.role === 'chef'
+                        ? 'Chef'
+                        : 'Mesero';
+
+                    return (
+                      <button
+                        key={u.id}
+                        type="button"
+                        onClick={() => {
+                          setErrorMsg('');
+                          login(u);
+                        }}
+                        className="flex items-center gap-3 p-2.5 min-h-11 bg-slate-50 hover:bg-emerald-50 border border-slate-400 hover:border-emerald-700 rounded-xl text-left transition shadow-2xs cursor-pointer active:scale-[0.98]"
+                      >
+                        <img
+                          src={u.avatar}
+                          alt=""
+                          aria-hidden="true"
+                          className="w-10 h-10 rounded-full object-cover border border-slate-300 shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-bold text-slate-900 truncate">{u.name}</div>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${roleBadgeClass}`}>
+                              {roleLabel}
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-700">PIN {u.pin}</span>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
+          ) : (
+            <form onSubmit={handlePinSubmit} className="w-full space-y-4">
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label htmlFor="login-pin" className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <KeyRound className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> PIN de 4 dígitos:
+                  </label>
                   <button
-                    key={user.id}
-                    onClick={() => login(user)}
-                    className="flex items-center gap-2 p-2 bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 rounded-xl text-left transition cursor-pointer group"
+                    type="button"
+                    aria-expanded={showKeypad}
+                    onClick={() => setShowKeypad((prev) => !prev)}
+                    className="inline-flex items-center gap-1 px-2 py-1 min-h-7 rounded-lg text-[11px] font-bold text-emerald-800 hover:bg-emerald-50 border border-emerald-600 transition cursor-pointer"
                   >
-                    <img
-                      src={user.avatar}
-                      alt={user.name}
-                      className="w-8 h-8 rounded-full object-cover border border-slate-300 group-hover:border-emerald-500"
-                    />
-                    <div className="overflow-hidden">
-                      <div className="text-xs font-bold text-slate-800 truncate">{user.name.split(' ')[0]}</div>
-                      <div className="text-[10px] text-emerald-700 font-semibold capitalize">{user.role}</div>
-                    </div>
+                    <Keyboard className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{showKeypad ? 'Ocultar teclado' : 'Mostrar teclado'}</span>
                   </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
+                </div>
 
-        {/* Clean Bottom Footer */}
-        <footer className="px-6 py-3 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between text-xs text-slate-600 gap-2">
-          <div className="flex items-center gap-2">
-            <Store className="w-4 h-4 text-emerald-600" />
-            <span>Sucursal Central #01</span>
+                <input
+                  id="login-pin"
+                  type="password"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={4}
+                  autoComplete="one-time-code"
+                  value={pin}
+                  onChange={(e) => {
+                    const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 4);
+                    setPin(digitsOnly);
+                    setErrorMsg('');
+                  }}
+                  aria-invalid={Boolean(errorMsg)}
+                  aria-describedby={errorMsg ? 'login-pin-error' : 'login-pin-hint'}
+                  className="w-full bg-slate-50 border-2 border-slate-500 rounded-xl px-4 py-3 text-2xl font-mono font-black text-slate-900 text-center tracking-[0.65em] placeholder-slate-400 focus:bg-white focus-visible:border-emerald-700 transition shadow-2xs"
+                  placeholder="••••"
+                />
+
+                {/* Visual 4-digit progress indicators */}
+                <div className="flex items-center justify-center gap-2.5 mt-2.5" aria-hidden="true">
+                  {[0, 1, 2, 3].map((idx) => (
+                    <span
+                      key={idx}
+                      className={`w-3 h-3 rounded-full border transition ${
+                        idx < pin.length
+                          ? 'bg-emerald-700 border-emerald-700 scale-110'
+                          : 'bg-slate-100 border-slate-400'
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                <p id="login-pin-hint" className="text-[11px] text-slate-600 text-center mt-2">
+                  PINs demo: Sofia 1234 · Carlos 4321 · Rodrigo 7788 · Elena 9999
+                </p>
+              </div>
+
+              {errorMsg && (
+                <p id="login-pin-error" role="alert" className="text-rose-700 text-xs text-center font-semibold">
+                  {errorMsg}
+                </p>
+              )}
+
+              {/* Optional On-Screen Numeric Keypad at the bottom of PIN entry */}
+              {showKeypad && (
+                <div
+                  role="group"
+                  aria-label="Teclado numérico en pantalla"
+                  className="bg-slate-50 border border-slate-300 rounded-2xl p-3 grid grid-cols-3 gap-2"
+                >
+                  {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
+                    <button
+                      key={digit}
+                      type="button"
+                      onClick={() => handlePinDigit(digit)}
+                      className="min-h-11 py-2.5 bg-white hover:bg-emerald-50 active:scale-95 border border-slate-500 hover:border-emerald-700 rounded-xl text-base font-mono font-black text-slate-900 transition shadow-2xs cursor-pointer"
+                    >
+                      {digit}
+                    </button>
+                  ))}
+
+                  <button
+                    type="button"
+                    onClick={handlePinClear}
+                    className="min-h-11 py-2.5 bg-slate-100 hover:bg-slate-200 active:scale-95 border border-slate-500 rounded-xl text-xs font-bold text-slate-800 uppercase transition cursor-pointer"
+                  >
+                    Limpiar
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handlePinDigit('0')}
+                    className="min-h-11 py-2.5 bg-white hover:bg-emerald-50 active:scale-95 border border-slate-500 hover:border-emerald-700 rounded-xl text-base font-mono font-black text-slate-900 transition shadow-2xs cursor-pointer"
+                  >
+                    0
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handlePinBackspace}
+                    aria-label="Borrar último dígito"
+                    title="Borrar último dígito"
+                    className="min-h-11 py-2.5 bg-rose-50 hover:bg-rose-100 active:scale-95 border border-rose-500 rounded-xl text-rose-800 flex items-center justify-center transition cursor-pointer"
+                  >
+                    <Delete className="w-5 h-5" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={pin.length !== 4}
+                className="w-full bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] text-white font-bold py-3.5 px-4 min-h-11 rounded-xl shadow-md transition text-sm uppercase tracking-wider cursor-pointer"
+              >
+                Ingresar con PIN
+              </button>
+            </form>
+          )}
+
+          {/* Switch Login Mode Button */}
+          <div className="w-full mt-5 pt-4 border-t border-slate-200">
+            <button
+              type="button"
+              onClick={handleToggleLoginMode}
+              className="w-full py-2.5 px-4 min-h-11 bg-slate-100 hover:bg-slate-200 border border-slate-500 text-slate-900 font-bold rounded-xl text-xs transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+            >
+              {loginMode === 'credentials' ? (
+                <>
+                  <KeyRound className="w-4 h-4 text-emerald-700" aria-hidden="true" />
+                  <span>Cambiar a inicio con PIN numérico (4 dígitos)</span>
+                </>
+              ) : (
+                <>
+                  <UserIcon className="w-4 h-4 text-emerald-700" aria-hidden="true" />
+                  <span>Cambiar a inicio con Usuario y Clave</span>
+                </>
+              )}
+            </button>
           </div>
-        <div className="flex items-center gap-2">
-          <MonitorCheck className="w-4 h-4 text-sky-600" />
-          <span>Terminal Touch POS</span>
         </div>
-        <div className="flex items-center gap-1.5 text-emerald-700 font-semibold">
-          <ShieldCheck className="w-4 h-4" />
-          <span>Sincronización en Tiempo Real Activa</span>
-        </div>
-      </footer>
+      </main>
+
+      {/* Clean Bottom Footer */}
+      <AppFooter />
     </div>
   );
 };

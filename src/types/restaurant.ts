@@ -27,13 +27,27 @@ export type TableStatus =
   | 'Cleaning'
   | 'Reserved';
 
+export type TableSize = 'compact' | 'medium' | 'large';
+export type TableOrientation = 'horizontal' | 'vertical';
+
+export interface Salon {
+  id: string;
+  name: string;
+  order: number;
+}
+
 export interface Table {
   id: string;
   number: number;
+  name?: string;
   salonId: string;
   salonName: string;
   seats: number;
   status: TableStatus;
+  x?: number;
+  y?: number;
+  size?: TableSize;
+  orientation?: TableOrientation;
   currentOrderId?: string;
   waiterId?: string;
   waiterName?: string;
@@ -226,6 +240,7 @@ export interface Order {
   taxAmount: number;
   total: number;
   notes?: string;
+  kitchenDispatched?: boolean;
   // Split bill status if any
   splitBills?: SplitSubBill[];
 }
@@ -358,7 +373,8 @@ export interface AuditLog {
     | 'CORTE_CAJA'
     | 'CIERRE_CAJA'
     | 'REASIGNAR_MESA'
-    | 'CAMBIAR_ESTADO_MESA';
+    | 'CAMBIAR_ESTADO_MESA'
+    | 'GESTIONAR_SALON';
   description: string;
   supervisorName?: string;
   metadata?: Record<string, any>;

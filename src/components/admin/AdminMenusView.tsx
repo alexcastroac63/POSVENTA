@@ -5,6 +5,7 @@
 
 import React, { useState } from 'react';
 import { useRestaurant } from '../../context/RestaurantContext';
+import { useAccessibleDialog } from '../common/useAccessibleDialog';
 import {
   MenuItem,
   MenuInternalProduct,
@@ -50,6 +51,8 @@ export const AdminMenusView: React.FC = () => {
 
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const dialogRef = useAccessibleDialog(isModalOpen, () => setIsModalOpen(false));
 
   // Form Fields
   const [formName, setFormName] = useState('');
@@ -401,19 +404,20 @@ export const AdminMenusView: React.FC = () => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2.5">
-            <UtensilsCrossed className="w-6 h-6 text-emerald-600" />
+            <UtensilsCrossed className="w-6 h-6 text-emerald-700" aria-hidden="true" />
             Configuración de Menús & Combos
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
             Estructura de datos: el <strong>menú lleva productos internos ordenados</strong>, precios y diferencias por canal, y reglas de descuento.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={handleOpenCreate}
-          className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-md transition cursor-pointer active:scale-95"
+          className="flex items-center gap-2 px-4 py-2.5 min-h-10 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs sm:text-sm font-bold shadow-md transition cursor-pointer active:scale-95"
         >
-          <Plus className="w-4 h-4 stroke-[3]" />
+          <Plus className="w-4 h-4 stroke-[3]" aria-hidden="true" />
           <span>Crear Menú</span>
         </button>
       </div>
@@ -423,58 +427,72 @@ export const AdminMenusView: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
           {/* Search */}
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            <label htmlFor="admin-menus-search" className="sr-only">
+              Buscar menú por nombre, categoría o SKU
+            </label>
+            <Search className="w-4 h-4 text-slate-600 absolute left-3 top-2.5" aria-hidden="true" />
             <input
+              id="admin-menus-search"
               type="text"
               placeholder="Buscar menú por nombre, categoría o SKU..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-emerald-600"
+              className="w-full min-h-9 bg-slate-50 border border-slate-500 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-600 focus:bg-white focus:border-emerald-700"
             />
           </div>
 
           {/* Discount Policy Filter */}
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+          <div role="group" aria-label="Filtrar por elegibilidad de descuento" className="flex items-center gap-1 bg-slate-100 border border-slate-500 p-1 rounded-xl">
             <button
+              type="button"
+              aria-pressed={discountFilter === 'all'}
               onClick={() => setDiscountFilter('all')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+              className={`px-2.5 py-1 min-h-7 rounded-lg text-xs font-bold transition cursor-pointer ${
                 discountFilter === 'all'
                   ? 'bg-white text-slate-900 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-700 hover:text-slate-900'
               }`}
             >
               Todos
             </button>
             <button
+              type="button"
+              aria-pressed={discountFilter === 'yes'}
               onClick={() => setDiscountFilter('yes')}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+              className={`flex items-center gap-1 px-2.5 py-1 min-h-7 rounded-lg text-xs font-bold transition cursor-pointer ${
                 discountFilter === 'yes'
-                  ? 'bg-emerald-600 text-white shadow-2xs'
-                  : 'text-emerald-800 hover:bg-emerald-100/60'
+                  ? 'bg-emerald-700 text-white shadow-2xs'
+                  : 'text-emerald-900 hover:bg-emerald-100/60'
               }`}
             >
-              <ShieldCheck className="w-3.5 h-3.5" /> Con Descuentos
+              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> Con Descuentos
             </button>
             <button
+              type="button"
+              aria-pressed={discountFilter === 'no'}
               onClick={() => setDiscountFilter('no')}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+              className={`flex items-center gap-1 px-2.5 py-1 min-h-7 rounded-lg text-xs font-bold transition cursor-pointer ${
                 discountFilter === 'no'
-                  ? 'bg-rose-600 text-white shadow-2xs'
-                  : 'text-rose-800 hover:bg-rose-100/60'
+                  ? 'bg-rose-700 text-white shadow-2xs'
+                  : 'text-rose-900 hover:bg-rose-100/60'
               }`}
             >
-              <ShieldAlert className="w-3.5 h-3.5" /> Sin Descuentos (Protegido)
+              <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" /> Sin Descuentos (Protegido)
             </button>
           </div>
         </div>
 
         {/* Category Dropdown */}
         <div className="flex items-center gap-2">
-          <Filter className="w-4 h-4 text-slate-400" />
+          <Filter className="w-4 h-4 text-slate-600" aria-hidden="true" />
+          <label htmlFor="admin-menus-category-filter" className="sr-only">
+            Filtrar menús por categoría
+          </label>
           <select
+            id="admin-menus-category-filter"
             value={selectedCatFilter}
             onChange={(e) => setSelectedCatFilter(e.target.value)}
-            className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-emerald-600 cursor-pointer"
+            className="min-h-9 bg-slate-50 border border-slate-500 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:border-emerald-700 cursor-pointer"
           >
             <option value="all">Todas las Categorías ({menuItems.length})</option>
             {categories.map((c) => (
@@ -501,12 +519,12 @@ export const AdminMenusView: React.FC = () => {
                 <div className="flex items-start gap-3.5 pb-3 border-b border-slate-100">
                   <img
                     src={menu.image}
-                    alt={menu.name}
+                    alt={menu.description?.trim() || menu.name}
                     className="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0"
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                      <span className="font-mono text-[10px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
                         {menu.sku}
                       </span>
                       <span className="text-[10px] font-black text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded uppercase">
@@ -514,11 +532,11 @@ export const AdminMenusView: React.FC = () => {
                       </span>
                       {allowsDisc ? (
                         <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-100/70 border border-emerald-300 px-1.5 py-0.5 rounded-full ml-auto">
-                          <ShieldCheck className="w-3 h-3 text-emerald-700" /> Aplica Descuentos
+                          <ShieldCheck className="w-3 h-3 text-emerald-700" aria-hidden="true" /> Aplica Descuentos
                         </span>
                       ) : (
                         <span className="flex items-center gap-1 text-[10px] font-black text-rose-800 bg-rose-100 border border-rose-300 px-1.5 py-0.5 rounded-full ml-auto">
-                          <ShieldAlert className="w-3 h-3 text-rose-700" /> Sin Descuento (Protegido)
+                          <ShieldAlert className="w-3 h-3 text-rose-700" aria-hidden="true" /> Sin Descuento (Protegido)
                         </span>
                       )}
                     </div>
@@ -527,7 +545,7 @@ export const AdminMenusView: React.FC = () => {
                       {menu.name}
                     </h3>
 
-                    <p className="text-xs text-slate-500 mt-1 line-clamp-1">
+                    <p className="text-xs text-slate-600 mt-1 line-clamp-1">
                       {menu.description}
                     </p>
                   </div>
@@ -535,7 +553,7 @@ export const AdminMenusView: React.FC = () => {
 
                 {/* Channel Prices Matrix */}
                 <div className="mt-3">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
+                  <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider block mb-1.5">
                     Precios por Canal de Venta:
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
@@ -549,10 +567,10 @@ export const AdminMenusView: React.FC = () => {
                           return (
                             <div
                               key={ch.id}
-                              className="p-1.5 bg-slate-50 border border-dashed border-slate-200 rounded-lg text-slate-400 text-center text-[10px]"
+                              className="p-1.5 bg-slate-50 border border-dashed border-slate-300 rounded-lg text-slate-700 text-center text-[10px]"
                             >
                               <span className="font-bold block truncate">{ch.name}</span>
-                              <span className="font-semibold text-rose-600">No disp.</span>
+                              <span className="font-semibold text-rose-700">No disp.</span>
                             </div>
                           );
                         }
@@ -573,13 +591,13 @@ export const AdminMenusView: React.FC = () => {
                           key={ch.id}
                           className="p-1.5 bg-slate-50 border border-slate-200 rounded-lg text-center"
                         >
-                          <span className="text-[10px] font-bold text-slate-600 block truncate">
+                          <span className="text-[10px] font-bold text-slate-700 block truncate">
                             {ch.name.split(' ')[0]}
                           </span>
                           <span className="font-mono font-black text-xs text-slate-900">
                             ${displayPrice.toFixed(2)}
                           </span>
-                          <span className="text-[9px] text-emerald-700 font-bold block">
+                          <span className="text-[9px] text-emerald-800 font-bold block">
                             ({modeTag})
                           </span>
                         </div>
@@ -592,10 +610,10 @@ export const AdminMenusView: React.FC = () => {
                 <div className="mt-3 pt-2.5 border-t border-slate-100">
                   <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 mb-1.5">
                     <span className="flex items-center gap-1">
-                      <Layers className="w-3.5 h-3.5 text-emerald-600" />
+                      <Layers className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
                       Productos Internos ({internalCount}):
                     </span>
-                    <span className="text-[10px] text-slate-500 font-medium">Con orden & sustituciones</span>
+                    <span className="text-[10px] text-slate-600 font-medium">Con orden & sustituciones</span>
                   </div>
 
                   <div className="space-y-1">
@@ -606,20 +624,20 @@ export const AdminMenusView: React.FC = () => {
                           className="flex items-center justify-between text-[11px] p-1.5 bg-slate-50 rounded-lg border border-slate-200"
                         >
                           <div className="flex items-center gap-1.5 truncate">
-                            <span className="w-4 h-4 rounded-full bg-emerald-600 text-white text-[9px] font-black flex items-center justify-center shrink-0">
+                            <span className="w-4 h-4 rounded-full bg-emerald-700 text-white text-[9px] font-black flex items-center justify-center shrink-0">
                               {ip.order}
                             </span>
                             <span className="font-bold text-slate-800 truncate">
                               {ip.productName}
                             </span>
                           </div>
-                          <span className="text-[10px] text-slate-500 shrink-0">
+                          <span className="text-[10px] text-slate-600 shrink-0">
                             {ip.modifiers.length} sustituciones
                           </span>
                         </div>
                       ))
                     ) : (
-                      <div className="text-[11px] text-slate-400 italic">
+                      <div className="text-[11px] text-slate-600 italic">
                         Sin productos internos vinculados.
                       </div>
                     )}
@@ -630,7 +648,7 @@ export const AdminMenusView: React.FC = () => {
               {/* Bottom Card Controls */}
               <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Precio Base</span>
+                  <span className="text-[10px] font-bold text-slate-600 uppercase">Precio Base</span>
                   <div className="text-base font-black text-slate-900 font-mono">
                     ${menu.basePrice.toFixed(2)}
                   </div>
@@ -638,18 +656,22 @@ export const AdminMenusView: React.FC = () => {
 
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => handleOpenEdit(menu)}
-                    className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl transition cursor-pointer"
+                    aria-label={`Configurar menú ${menu.name}`}
+                    className="flex items-center gap-1 px-3 py-1.5 min-h-8 text-xs font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-600 rounded-xl transition cursor-pointer"
                   >
-                    <Edit2 className="w-3.5 h-3.5" />
+                    <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Configurar</span>
                   </button>
                   <button
+                    type="button"
                     onClick={() => deleteMenuItem(menu.id)}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer"
+                    aria-label={`Eliminar menú ${menu.name}`}
+                    className="w-8 h-8 flex items-center justify-center text-slate-600 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition cursor-pointer"
                     title="Eliminar menú"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -660,93 +682,112 @@ export const AdminMenusView: React.FC = () => {
 
       {/* Edit / Create Menu Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fadeIn">
-          <div className="w-full max-w-3xl bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[94vh]">
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fadeIn motion-reduce:animate-none"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsModalOpen(false);
+          }}
+        >
+          <div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="menu-modal-title"
+            tabIndex={-1}
+            className="w-full max-w-3xl bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[94vh]"
+          >
             {/* Header */}
             <div className="bg-slate-900 px-6 py-4 text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <UtensilsCrossed className="w-5 h-5 text-emerald-400" />
+                <UtensilsCrossed className="w-5 h-5 text-emerald-400" aria-hidden="true" />
                 <div>
-                  <h3 className="font-bold text-base">
+                  <h2 id="menu-modal-title" className="font-bold text-base">
                     {editingItem ? 'Configuración de Menú' : 'Creación de Menú Nuevo'}
-                  </h3>
-                  <p className="text-[11px] text-slate-400">
+                  </h2>
+                  <p className="text-[11px] text-slate-300">
                     Define categoría, precios omnicanal, reglas de descuento y productos internos ordenados.
                   </p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-white rounded-lg cursor-pointer"
+                aria-label="Cerrar ventana"
+                className="w-8 h-8 flex items-center justify-center text-slate-300 hover:text-white rounded-lg cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
             {/* Modal Body */}
             <form onSubmit={handleSaveMenu} className="p-6 space-y-5 overflow-y-auto">
               {/* 1. General Info */}
-              <div className="space-y-3">
-                <span className="text-xs font-black uppercase text-emerald-800 tracking-wider block">
+              <fieldset className="space-y-3">
+                <legend className="text-xs font-black uppercase text-emerald-800 tracking-wider block">
                   1. Ficha del Menú & Categoría
-                </span>
+                </legend>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Nombre del Menú</label>
+                    <label htmlFor="menu-form-name" className="block text-xs font-bold text-slate-700 mb-1">Nombre del Menú</label>
                     <input
+                      id="menu-form-name"
                       type="text"
                       required
                       value={formName}
                       onChange={(e) => setFormName(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-emerald-600"
+                      className="w-full bg-slate-50 border border-slate-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 placeholder:text-slate-600 focus:bg-white focus:border-emerald-700"
                       placeholder="Ej: Menú Burger Master XYZ"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">SKU / Código</label>
+                    <label htmlFor="menu-form-sku" className="block text-xs font-bold text-slate-700 mb-1">SKU / Código</label>
                     <input
+                      id="menu-form-sku"
                       type="text"
                       required
                       value={formSku}
                       onChange={(e) => setFormSku(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-emerald-600"
+                      className="w-full bg-slate-50 border border-slate-500 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:bg-white focus:border-emerald-700"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                    <label htmlFor="menu-form-cat" className="block text-xs font-bold text-slate-700 mb-1">
                       Categoría (Obligatoria)
                     </label>
                     <input
+                      id="menu-form-cat"
                       type="text"
                       required
                       value={formCategory}
                       onChange={(e) => setFormCategory(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-emerald-600"
+                      className="w-full bg-slate-50 border border-slate-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 placeholder:text-slate-600 focus:bg-white focus:border-emerald-700"
                       placeholder="hamburguesas, carnes..."
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Precio Base ($)</label>
+                    <label htmlFor="menu-form-price" className="block text-xs font-bold text-slate-700 mb-1">Precio Base ($)</label>
                     <input
+                      id="menu-form-price"
                       type="number"
                       step="0.10"
                       min="0"
                       required
                       value={formBasePrice}
                       onChange={(e) => setFormBasePrice(Number(e.target.value))}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-emerald-600"
+                      className="w-full bg-slate-50 border border-slate-500 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:bg-white focus:border-emerald-700"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Estación Principal</label>
+                    <label htmlFor="menu-form-station" className="block text-xs font-bold text-slate-700 mb-1">Estación Principal</label>
                     <select
+                      id="menu-form-station"
                       value={formStation}
                       onChange={(e) => setFormStation(e.target.value as any)}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-emerald-600"
+                      className="w-full bg-slate-50 border border-slate-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:bg-white focus:border-emerald-700"
                     >
                       <option value="parrilla">Parrilla</option>
                       <option value="freidora">Freidora</option>
@@ -757,24 +798,25 @@ export const AdminMenusView: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Descripción</label>
+                  <label htmlFor="menu-form-desc" className="block text-xs font-bold text-slate-700 mb-1">Descripción</label>
                   <textarea
+                    id="menu-form-desc"
                     rows={2}
                     value={formDescription}
                     onChange={(e) => setFormDescription(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-emerald-600"
+                    className="w-full bg-slate-50 border border-slate-500 rounded-xl p-2.5 text-xs text-slate-900 placeholder:text-slate-600 focus:bg-white focus:border-emerald-700"
                     placeholder="Descripción comercial de los componentes del menú..."
                   />
                 </div>
-              </div>
+              </fieldset>
 
               {/* 2. Channel Pricing: CRITICAL REQUIREMENT */}
-              <div className="p-4 bg-slate-50 border-2 border-slate-200 rounded-2xl space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-black uppercase text-emerald-800 tracking-wider block">
-                    2. Configuración de Precios por Canales de Venta
-                  </span>
-                  <span className="text-[11px] text-slate-500">
+              <fieldset className="p-4 bg-slate-50 border-2 border-slate-200 rounded-2xl space-y-3">
+                <legend className="px-1.5 text-xs font-black uppercase text-emerald-800 tracking-wider">
+                  2. Configuración de Precios por Canales de Venta
+                </legend>
+                <div className="flex items-center justify-end">
+                  <span className="text-[11px] text-slate-600">
                     Precio base: <strong>${formBasePrice.toFixed(2)}</strong>
                   </span>
                 </div>
@@ -802,21 +844,25 @@ export const AdminMenusView: React.FC = () => {
                         className={`p-3 rounded-xl border transition flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
                           cfg.enabled
                             ? 'bg-white border-slate-300 shadow-2xs'
-                            : 'bg-slate-100/60 border-slate-200 opacity-60'
+                            : 'bg-slate-100 border-slate-300'
                         }`}
                       >
                         <div className="flex items-center gap-3">
                           <input
+                            id={`menu-chan-enabled-${ch.id}`}
                             type="checkbox"
                             checked={cfg.enabled}
                             onChange={() => handleChannelEnabledToggle(ch.id)}
-                            className="w-4 h-4 text-emerald-600 rounded cursor-pointer"
+                            className="w-6 h-6 accent-emerald-700 border-slate-500 rounded cursor-pointer"
                           />
                           <div>
-                            <span className="text-xs font-bold text-slate-800 block">
+                            <label
+                              htmlFor={`menu-chan-enabled-${ch.id}`}
+                              className="text-xs font-bold text-slate-900 block cursor-pointer"
+                            >
                               Canal: {ch.name}
-                            </span>
-                            <span className="text-[10px] text-slate-500">
+                            </label>
+                            <span className="text-[10px] text-slate-600">
                               {cfg.enabled ? 'Habilitado en este canal' : 'No disponible para la venta'}
                             </span>
                           </div>
@@ -826,11 +872,12 @@ export const AdminMenusView: React.FC = () => {
                           <div className="flex flex-wrap items-center gap-2">
                             {/* Mode select */}
                             <select
+                              aria-label={`Modo de precio para canal ${ch.name}`}
                               value={cfg.mode}
                               onChange={(e) =>
                                 handleChannelPriceModeChange(ch.id, e.target.value as ChannelPriceMode)
                               }
-                              className="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-700"
+                              className="min-h-8 bg-slate-50 border border-slate-500 rounded-lg px-2 py-1 text-xs font-bold text-slate-800"
                             >
                               <option value="base">Precio Base ($0)</option>
                               <option value="delta">Diferencia (+/-)</option>
@@ -840,15 +887,16 @@ export const AdminMenusView: React.FC = () => {
                             {/* Delta input */}
                             {cfg.mode === 'delta' && (
                               <div className="flex items-center gap-1">
-                                <span className="text-xs font-bold text-slate-500">Dif:</span>
+                                <span className="text-xs font-bold text-slate-600" aria-hidden="true">Dif:</span>
                                 <input
                                   type="number"
                                   step="0.10"
+                                  aria-label={`Diferencia de precio para canal ${ch.name}`}
                                   value={cfg.delta}
                                   onChange={(e) =>
                                     handleChannelDeltaChange(ch.id, Number(e.target.value))
                                   }
-                                  className="w-20 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono font-bold"
+                                  className="w-20 min-h-8 bg-slate-50 border border-slate-500 rounded-lg px-2 py-1 text-xs font-mono font-bold"
                                   placeholder="+2.00 o -1.00"
                                 />
                               </div>
@@ -857,16 +905,17 @@ export const AdminMenusView: React.FC = () => {
                             {/* Custom Price input */}
                             {cfg.mode === 'custom' && (
                               <div className="flex items-center gap-1">
-                                <span className="text-xs font-bold text-slate-500">Fijo:</span>
+                                <span className="text-xs font-bold text-slate-600" aria-hidden="true">Fijo:</span>
                                 <input
                                   type="number"
                                   step="0.10"
                                   min="0"
+                                  aria-label={`Precio fijo para canal ${ch.name}`}
                                   value={cfg.customPrice}
                                   onChange={(e) =>
                                     handleChannelCustomPriceChange(ch.id, Number(e.target.value))
                                   }
-                                  className="w-20 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono font-bold"
+                                  className="w-20 min-h-8 bg-slate-50 border border-slate-500 rounded-lg px-2 py-1 text-xs font-mono font-bold"
                                 />
                               </div>
                             )}
@@ -881,27 +930,27 @@ export const AdminMenusView: React.FC = () => {
                     );
                   })}
                 </div>
-              </div>
+              </fieldset>
 
               {/* 3. Discount Eligibility: CRITICAL REQUIREMENT */}
-              <div className="p-4 bg-slate-50 border-2 border-slate-200 rounded-2xl space-y-2">
-                <span className="text-xs font-black uppercase text-emerald-800 tracking-wider block">
+              <fieldset className="p-4 bg-slate-50 border-2 border-slate-200 rounded-2xl space-y-2">
+                <legend className="px-1.5 text-xs font-black uppercase text-emerald-800 tracking-wider">
                   3. Política de Descuentos en el POS
-                </span>
+                </legend>
                 <div className="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-xl">
                   <div className="flex items-center gap-2.5">
                     {formAllowDiscounts ? (
-                      <ShieldCheck className="w-5 h-5 text-emerald-600" />
+                      <ShieldCheck className="w-5 h-5 text-emerald-700" aria-hidden="true" />
                     ) : (
-                      <ShieldAlert className="w-5 h-5 text-rose-600" />
+                      <ShieldAlert className="w-5 h-5 text-rose-700" aria-hidden="true" />
                     )}
                     <div>
-                      <div className="text-xs font-black text-slate-800">
+                      <label htmlFor="menu-allow-discounts-check" className="text-xs font-black text-slate-900 block cursor-pointer">
                         {formAllowDiscounts
                           ? 'Menú Habilitado para Descuentos'
                           : 'Menú Protegido (NO Permite Descuentos en POS)'}
-                      </div>
-                      <div className="text-[11px] text-slate-500">
+                      </label>
+                      <div className="text-[11px] text-slate-600">
                         {formAllowDiscounts
                           ? 'Aplica cupones del personal, descuentos de gerencia o cortesías.'
                           : 'El POS excluirá este menú de cualquier descuento para proteger márgenes comerciales.'}
@@ -910,21 +959,22 @@ export const AdminMenusView: React.FC = () => {
                   </div>
 
                   <input
+                    id="menu-allow-discounts-check"
                     type="checkbox"
                     checked={formAllowDiscounts}
                     onChange={(e) => setFormAllowDiscounts(e.target.checked)}
-                    className="w-5 h-5 text-emerald-600 rounded cursor-pointer"
+                    className="w-6 h-6 accent-emerald-700 border-slate-500 rounded cursor-pointer"
                   />
                 </div>
-              </div>
+              </fieldset>
 
               {/* 4. Ordered Internal Products & Substitutions: CRITICAL REQUIREMENT */}
-              <div className="p-4 bg-slate-50 border-2 border-slate-200 rounded-2xl space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-black uppercase text-emerald-800 tracking-wider block">
-                    4. Productos Internos con Orden & Modificadores de Sustitución
-                  </span>
-                  <span className="text-[11px] text-slate-500">
+              <fieldset className="p-4 bg-slate-50 border-2 border-slate-200 rounded-2xl space-y-3">
+                <legend className="px-1.5 text-xs font-black uppercase text-emerald-800 tracking-wider">
+                  4. Productos Internos con Orden & Modificadores de Sustitución
+                </legend>
+                <div className="flex items-center justify-end">
+                  <span className="text-[11px] text-slate-600">
                     Escala: Menú lleva productos
                   </span>
                 </div>
@@ -934,10 +984,14 @@ export const AdminMenusView: React.FC = () => {
 
                 {/* Add Product from Catalog Bar */}
                 <div className="flex items-center gap-2 p-2.5 bg-white border border-slate-200 rounded-xl">
+                  <label htmlFor="menu-add-catalog-product" className="sr-only">
+                    Seleccionar producto del catálogo para agregar al menú
+                  </label>
                   <select
+                    id="menu-add-catalog-product"
                     value={selectedCatalogProduct}
                     onChange={(e) => setSelectedCatalogProduct(e.target.value)}
-                    className="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800"
+                    className="flex-1 min-h-8 bg-slate-50 border border-slate-500 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800"
                   >
                     {products.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -948,9 +1002,9 @@ export const AdminMenusView: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleAddInternalProduct}
-                    className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
+                    className="px-3 py-1.5 min-h-8 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5" /> Agregar al Menú
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Agregar al Menú
                   </button>
                 </div>
 
@@ -965,7 +1019,7 @@ export const AdminMenusView: React.FC = () => {
                         {/* Title and Order buttons */}
                         <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                           <div className="flex items-center gap-2">
-                            <span className="w-6 h-6 rounded-lg bg-emerald-600 text-white font-black text-xs flex items-center justify-center">
+                            <span className="w-6 h-6 rounded-lg bg-emerald-700 text-white font-black text-xs flex items-center justify-center">
                               {ip.order}
                             </span>
                             <span className="font-black text-xs text-slate-900">
@@ -978,41 +1032,44 @@ export const AdminMenusView: React.FC = () => {
                               type="button"
                               onClick={() => handleMoveInternalProduct(index, 'up')}
                               disabled={index === 0}
-                              className="p-1 text-slate-500 hover:text-slate-800 disabled:opacity-30 rounded hover:bg-slate-100 cursor-pointer"
+                              aria-label={`Subir orden de ${ip.productName}`}
+                              className="w-7 h-7 flex items-center justify-center text-slate-600 hover:text-slate-900 disabled:opacity-30 rounded hover:bg-slate-100 cursor-pointer"
                               title="Subir orden"
                             >
-                              <ArrowUp className="w-4 h-4" />
+                              <ArrowUp className="w-4 h-4" aria-hidden="true" />
                             </button>
                             <button
                               type="button"
                               onClick={() => handleMoveInternalProduct(index, 'down')}
                               disabled={index === formInternalProducts.length - 1}
-                              className="p-1 text-slate-500 hover:text-slate-800 disabled:opacity-30 rounded hover:bg-slate-100 cursor-pointer"
+                              aria-label={`Bajar orden de ${ip.productName}`}
+                              className="w-7 h-7 flex items-center justify-center text-slate-600 hover:text-slate-900 disabled:opacity-30 rounded hover:bg-slate-100 cursor-pointer"
                               title="Bajar orden"
                             >
-                              <ArrowDown className="w-4 h-4" />
+                              <ArrowDown className="w-4 h-4" aria-hidden="true" />
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDeleteInternalProduct(ip.id)}
-                              className="p-1 text-rose-500 hover:text-rose-700 rounded hover:bg-rose-50 cursor-pointer ml-1"
+                              aria-label={`Quitar producto interno ${ip.productName}`}
+                              className="w-7 h-7 flex items-center justify-center text-rose-700 hover:text-rose-900 rounded hover:bg-rose-50 cursor-pointer ml-1"
                               title="Quitar producto interno"
                             >
-                              <Trash2 className="w-4 h-4" />
+                              <Trash2 className="w-4 h-4" aria-hidden="true" />
                             </button>
                           </div>
                         </div>
 
                         {/* Substitution Modifiers (con costo o sin costo) */}
-                        <div className="space-y-1.5 pl-2 border-l-2 border-emerald-500">
-                          <div className="flex items-center justify-between text-[11px] font-bold text-slate-600">
+                        <div className="space-y-1.5 pl-2 border-l-2 border-emerald-600">
+                          <div className="flex items-center justify-between text-[11px] font-bold text-slate-700">
                             <span>Modificadores de sustitución (con o sin costo):</span>
                             <button
                               type="button"
                               onClick={() => handleAddModifierToIp(ip.id)}
-                              className="text-[10px] text-emerald-700 hover:underline flex items-center gap-1 cursor-pointer"
+                              className="min-h-7 px-2 py-1 rounded-lg border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-[10px] font-bold text-emerald-900 flex items-center gap-1 cursor-pointer"
                             >
-                              <Plus className="w-3 h-3" /> Añadir Modificador
+                              <Plus className="w-3 h-3" aria-hidden="true" /> Añadir Modificador
                             </button>
                           </div>
 
@@ -1023,19 +1080,21 @@ export const AdminMenusView: React.FC = () => {
                             >
                               <input
                                 type="text"
+                                aria-label={`Nombre de sustitución para ${ip.productName}`}
                                 value={mod.name}
                                 onChange={(e) =>
                                   handleUpdateModifier(ip.id, mod.id, 'name', e.target.value)
                                 }
-                                className="flex-1 bg-white border border-slate-200 rounded px-2 py-1 text-xs text-slate-800"
+                                className="flex-1 min-h-8 bg-white border border-slate-500 rounded px-2 py-1 text-xs text-slate-900"
                                 placeholder="Nombre de sustitución"
                               />
 
                               <div className="flex items-center gap-1 shrink-0">
-                                <span className="text-[10px] font-bold text-slate-500">+$:</span>
+                                <span className="text-[10px] font-bold text-slate-600">+$:</span>
                                 <input
                                   type="number"
                                   step="0.10"
+                                  aria-label={`Costo adicional para ${mod.name}`}
                                   value={mod.priceDelta}
                                   onChange={(e) =>
                                     handleUpdateModifier(
@@ -1045,10 +1104,10 @@ export const AdminMenusView: React.FC = () => {
                                       Number(e.target.value)
                                     )
                                   }
-                                  className="w-16 bg-white border border-slate-200 rounded px-1.5 py-1 text-xs font-mono font-bold"
+                                  className="w-16 min-h-8 bg-white border border-slate-500 rounded px-1.5 py-1 text-xs font-mono font-bold"
                                   placeholder="0.00"
                                 />
-                                <span className="text-[10px] font-bold text-slate-400">
+                                <span className="text-[10px] font-bold text-slate-600">
                                   {mod.priceDelta === 0 ? '(Sin costo)' : '(Con costo)'}
                                 </span>
                               </div>
@@ -1056,10 +1115,11 @@ export const AdminMenusView: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleDeleteModifier(ip.id, mod.id)}
-                                className="p-1 text-slate-400 hover:text-rose-600 rounded cursor-pointer"
+                                aria-label={`Eliminar modificador ${mod.name}`}
+                                className="w-7 h-7 flex items-center justify-center text-slate-600 hover:text-rose-700 rounded cursor-pointer"
                                 title="Eliminar modificador"
                               >
-                                <X className="w-3.5 h-3.5" />
+                                <X className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
                             </div>
                           ))}
@@ -1068,20 +1128,20 @@ export const AdminMenusView: React.FC = () => {
                     );
                   })}
                 </div>
-              </div>
+              </fieldset>
 
               {/* Form Footer */}
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+                  className="px-4 py-2 min-h-9 border border-slate-500 text-xs font-semibold text-slate-800 hover:bg-slate-100 rounded-xl cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer transition"
+                  className="px-5 py-2.5 min-h-9 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer transition"
                 >
                   Guardar Configuración de Menú
                 </button>

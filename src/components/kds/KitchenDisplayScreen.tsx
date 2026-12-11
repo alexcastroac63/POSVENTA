@@ -6,6 +6,8 @@
 import React, { useState } from 'react';
 import { useRestaurant } from '../../context/RestaurantContext';
 import { Order, OrderItem } from '../../types/restaurant';
+import { SkipLink } from '../common/SkipLink';
+import { AppFooter } from '../layout/AppFooter';
 import {
   ChefHat,
   Clock,
@@ -21,9 +23,9 @@ import {
   Layers,
   UtensilsCrossed,
   Sparkles,
-  Store,
   RefreshCw,
   AlertTriangle,
+  ShieldCheck,
 } from 'lucide-react';
 
 export const KitchenDisplayScreen: React.FC = () => {
@@ -34,7 +36,8 @@ export const KitchenDisplayScreen: React.FC = () => {
     showToast,
     setCurrentScreen,
     setDeviceMode,
-    branch,
+    hasPermission,
+    logout,
     currentUser,
   } = useRestaurant();
 
@@ -62,7 +65,9 @@ export const KitchenDisplayScreen: React.FC = () => {
   };
 
   const kitchenOrders = orders.filter(
-    (o) => o.status === 'en_cocina' || o.status === 'abierta' || o.status === 'lista_para_servir'
+    (o) =>
+      !o.kitchenDispatched &&
+      (o.status === 'en_cocina' || o.status === 'abierta' || o.status === 'lista_para_servir')
   );
 
   const countEnCocina = kitchenOrders.filter((o) => o.status === 'en_cocina' || o.status === 'abierta').length;
@@ -71,7 +76,7 @@ export const KitchenDisplayScreen: React.FC = () => {
   const handleMarkAllOrderReady = (order: Order) => {
     updateOrderStatus(order.id, 'lista_para_servir');
     if (audioEnabled) playChime();
-    showToast(`🔔 ¡Orden #${order.orderNumber} marcada LISTA PARA SERVIR! Notificando a salón.`);
+    showToast(`🔔 ¡Orden #${order.orderNumber} despachada de cocina! Notificando a salón.`);
   };
 
   const handleToggleItem = (order: Order, item: OrderItem) => {
@@ -82,26 +87,19 @@ export const KitchenDisplayScreen: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans select-none overflow-x-hidden">
+      <SkipLink targetId="main-content" label="Saltar al tablero de comandas" />
       {/* Top Standalone KDS Navigation Bar */}
       <header className="bg-slate-900 text-white px-4 sm:px-6 py-3.5 border-b border-slate-800 shadow-md sticky top-0 z-40">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
           {/* Brand & Standalone KDS Identification */}
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shadow-xs flex-shrink-0">
-              <ChefHat className="w-6 h-6" />
+              <ChefHat className="w-6 h-6" aria-hidden="true" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 bg-amber-950/80 px-2 py-0.5 rounded border border-amber-800">
-                  APLICACIÓN COMPLEMENTARIA INDEPENDIENTE
-                </span>
-                <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">
-                  • Fuera del POS
-                </span>
-              </div>
               <h1 className="text-base sm:text-lg font-black tracking-tight text-white uppercase flex items-center gap-2">
-                <span>KDS • MONITOR INDUSTRIAL DE COCINA & DESPACHO</span>
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse hidden sm:inline-block" />
+                <span>Monitor de cocina</span>
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse motion-reduce:animate-none hidden sm:inline-block" aria-hidden="true" />
               </h1>
             </div>
           </div>
@@ -110,6 +108,8 @@ export const KitchenDisplayScreen: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-between md:justify-end">
             {/* Audio chime toggle */}
             <button
+              type="button"
+              aria-pressed={audioEnabled}
               onClick={() => {
                 const nextState = !audioEnabled;
                 setAudioEnabled(nextState);
@@ -117,47 +117,64 @@ export const KitchenDisplayScreen: React.FC = () => {
                 showToast(`Alerta sonora de cocina: ${nextState ? 'ACTIVADA' : 'SILENCIADA'}`);
               }}
               title="Activar o silenciar avisos sonoros de comanda"
-              className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs active:scale-95 ${
+              className={`px-3 py-2 min-h-9 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs active:scale-95 ${
                 audioEnabled
-                  ? 'bg-amber-500/20 border-amber-500/40 text-amber-300 hover:bg-amber-500/30'
-                  : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
+                  ? 'bg-amber-500/20 border-amber-500 text-amber-200 hover:bg-amber-500/30'
+                  : 'bg-slate-800 border-slate-400 text-slate-300 hover:text-white'
               }`}
             >
-              {audioEnabled ? <Volume2 className="w-3.5 h-3.5 text-amber-400" /> : <VolumeX className="w-3.5 h-3.5 text-slate-400" />}
+              {audioEnabled ? <Volume2 className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" /> : <VolumeX className="w-3.5 h-3.5 text-slate-300" aria-hidden="true" />}
               <span>Sonido {audioEnabled ? 'ON' : 'OFF'}</span>
             </button>
 
             {/* Active Orders Count Badge */}
             <div className="flex items-center gap-2 bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold">
-              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
               <span>{kitchenOrders.length} Comandas</span>
             </div>
 
-            {/* Open POS terminal button */}
-            <button
-              onClick={() => {
-                setCurrentScreen('channel_select');
-                setDeviceMode('responsive');
-                showToast('Ingresando al Terminal POS');
-              }}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer active:scale-95"
-              title="Abrir terminal de punto de venta"
-            >
-              <span>Abrir POS</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            {/* Direct Backoffice Administration access (Manager / Authorized profiles) */}
+            {hasPermission('accessConfig') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCurrentScreen('admin_config');
+                  showToast('Ingresando al Portal de Administración y Backoffice');
+                }}
+                className="flex items-center gap-1.5 px-3 py-2 min-h-9 bg-slate-800 hover:bg-slate-700 text-emerald-300 hover:text-emerald-200 text-xs font-bold rounded-xl border border-emerald-500 shadow-xs transition cursor-pointer active:scale-95"
+                title="Abrir portal de Administración y Backoffice"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Administración Backoffice</span>
+              </button>
+            )}
 
-            {/* Return to Login / Start portal */}
+            {/* Open POS terminal button (only when profile has POS access) */}
+            {hasPermission('accessPos') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCurrentScreen('channel_select');
+                  setDeviceMode('responsive');
+                  showToast('Ingresando al Terminal POS');
+                }}
+                className="flex items-center gap-1.5 px-3 py-2 min-h-9 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer active:scale-95"
+                title="Abrir terminal de punto de venta"
+              >
+                <span>Abrir POS</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+
+            {/* Logout */}
             <button
-              onClick={() => {
-                setCurrentScreen('login');
-                showToast('Sesión de KDS cerrada. Regresando al portal de inicio.');
-              }}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold rounded-xl border border-slate-700 transition cursor-pointer active:scale-95"
-              title="Salir al portal principal de inicio"
+              type="button"
+              onClick={logout}
+              className="flex items-center gap-1.5 px-3 py-2 min-h-9 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-bold rounded-xl border border-slate-400 transition cursor-pointer active:scale-95"
+              title="Cerrar sesión y volver al inicio"
             >
-              <LogOut className="w-3.5 h-3.5 text-rose-400" />
-              <span>Salir al Login</span>
+              <LogOut className="w-3.5 h-3.5 text-rose-400" aria-hidden="true" />
+              <span>Cerrar Sesión</span>
             </button>
           </div>
         </div>
@@ -165,9 +182,9 @@ export const KitchenDisplayScreen: React.FC = () => {
         {/* Sub-bar: Stations & Filters */}
         <div className="mt-3.5 pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
           {/* Station Filters */}
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-thin py-0.5">
-            <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1 mr-1 uppercase">
-              <Filter className="w-3 h-3 text-amber-400" /> Estación:
+          <div role="group" aria-label="Filtrar por estación de cocina" className="flex items-center gap-1.5 overflow-x-auto scrollbar-thin py-0.5">
+            <span className="text-[11px] font-bold text-slate-300 flex items-center gap-1 mr-1 uppercase">
+              <Filter className="w-3 h-3 text-amber-400" aria-hidden="true" /> Estación:
             </span>
             {[
               { id: 'todas', label: 'Todas las Estaciones', icon: <Layers className="w-3.5 h-3.5" /> },
@@ -178,14 +195,16 @@ export const KitchenDisplayScreen: React.FC = () => {
             ].map((st) => (
               <button
                 key={st.id}
+                type="button"
+                aria-pressed={stationFilter === st.id}
                 onClick={() => setStationFilter(st.id as any)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer active:scale-95 ${
+                className={`px-3 py-2 min-h-9 rounded-xl text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer active:scale-95 ${
                   stationFilter === st.id
                     ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
-                    : 'bg-slate-800/80 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white'
+                    : 'bg-slate-800/80 border border-slate-400 text-slate-200 hover:bg-slate-700 hover:text-white'
                 }`}
               >
-                {st.icon}
+                <span aria-hidden="true">{st.icon}</span>
                 <span>{st.label}</span>
               </button>
             ))}
@@ -193,10 +212,10 @@ export const KitchenDisplayScreen: React.FC = () => {
 
           {/* Quick Status Breakdown */}
           <div className="flex items-center gap-2 text-xs font-mono font-bold">
-            <span className="text-amber-400 bg-amber-950/60 border border-amber-800 px-2 py-0.5 rounded">
+            <span className="text-amber-300 bg-amber-950/60 border border-amber-800 px-2 py-0.5 rounded">
               En Cocina: {countEnCocina}
             </span>
-            <span className="text-emerald-400 bg-emerald-950/60 border border-emerald-800 px-2 py-0.5 rounded">
+            <span className="text-emerald-300 bg-emerald-950/60 border border-emerald-800 px-2 py-0.5 rounded">
               Listas para Servir: {countListas}
             </span>
           </div>
@@ -204,16 +223,21 @@ export const KitchenDisplayScreen: React.FC = () => {
       </header>
 
       {/* Main KDS Grid Canvas */}
-      <main className="flex-1 p-3 sm:p-6 overflow-y-auto max-w-7xl w-full mx-auto">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        aria-label="Tablero de comandas de cocina"
+        className="flex-1 p-3 sm:p-6 overflow-y-auto max-w-7xl w-full mx-auto outline-none"
+      >
         {kitchenOrders.length === 0 ? (
-          <div className="py-24 flex flex-col items-center justify-center text-slate-500 text-center">
+          <div className="py-24 flex flex-col items-center justify-center text-slate-300 text-center">
             <div className="w-20 h-20 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-emerald-500 mb-4 shadow-lg">
-              <CheckCircle className="w-10 h-10 stroke-[1.5]" />
+              <CheckCircle className="w-10 h-10 stroke-[1.5]" aria-hidden="true" />
             </div>
-            <h3 className="text-xl font-black text-slate-200 uppercase tracking-tight">
+            <h2 className="text-xl font-black text-slate-100 uppercase tracking-tight">
               Línea de Cocina al Día
-            </h3>
-            <p className="text-xs text-slate-400 mt-1 max-w-sm">
+            </h2>
+            <p className="text-xs text-slate-300 mt-1 max-w-sm">
               No hay comandas pendientes de cocción en este momento. Las nuevas órdenes ingresadas desde el salón, delivery o mostrador aparecerán aquí automáticamente con timbre de aviso.
             </p>
           </div>
@@ -270,7 +294,7 @@ export const KitchenDisplayScreen: React.FC = () => {
                     <div
                       className={`px-2.5 py-1 rounded-xl border flex items-center gap-1.5 text-xs font-mono font-black shadow-xs ${timerBadge}`}
                     >
-                      <Clock className="w-3.5 h-3.5" />
+                      <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{elapsedMins} min</span>
                     </div>
                   </div>
@@ -281,21 +305,24 @@ export const KitchenDisplayScreen: React.FC = () => {
                       const isDone = item.status === 'listo';
 
                       return (
-                        <div
+                        <button
                           key={item.id}
+                          type="button"
+                          aria-pressed={isDone}
                           onClick={() => handleToggleItem(order, item)}
-                          className={`p-3 rounded-xl border cursor-pointer transition flex items-start gap-3 select-none ${
+                          className={`w-full text-left p-3 rounded-xl border cursor-pointer transition flex items-start gap-3 select-none ${
                             isDone
-                              ? 'bg-emerald-950/40 border-emerald-800/80 opacity-70'
-                              : 'bg-slate-800/70 border-slate-700/80 hover:border-amber-500 hover:bg-slate-800'
+                              ? 'bg-emerald-950/60 border-emerald-500'
+                              : 'bg-slate-800/70 border-slate-400 hover:border-amber-400 hover:bg-slate-800'
                           }`}
                         >
                           <div
                             className={`mt-0.5 w-5 h-5 rounded-md border-2 flex items-center justify-center transition flex-shrink-0 ${
                               isDone
-                                ? 'border-emerald-500 bg-emerald-600 text-white'
-                                : 'border-slate-600 bg-slate-900'
+                                ? 'border-emerald-400 bg-emerald-700 text-white'
+                                : 'border-slate-400 bg-slate-900'
                             }`}
+                            aria-hidden="true"
                           >
                             {isDone && <CheckCircle className="w-3.5 h-3.5 stroke-[3]" />}
                           </div>
@@ -303,10 +330,10 @@ export const KitchenDisplayScreen: React.FC = () => {
                           <div className="flex-1 overflow-hidden">
                             <div
                               className={`text-xs font-bold leading-tight ${
-                                isDone ? 'line-through text-slate-500' : 'text-slate-100'
+                                isDone ? 'line-through text-slate-200' : 'text-slate-100'
                               }`}
                             >
-                              <span className="text-amber-400 font-mono font-black">{item.quantity}x</span>{' '}
+                              <span className="text-amber-300 font-mono font-black">{item.quantity}x</span>{' '}
                               <span>{item.name}</span>
                             </div>
 
@@ -340,26 +367,27 @@ export const KitchenDisplayScreen: React.FC = () => {
                               </div>
                             )}
                           </div>
-                        </div>
+                        </button>
                       );
                     })}
                   </div>
 
                   {/* Action Footer */}
                   <div className="p-3 bg-slate-850 border-t border-slate-800 flex items-center justify-between gap-2">
-                    <div className="text-[10px] text-slate-400 font-mono">
-                      Mesero: <strong className="text-slate-200">{order.waiterName}</strong>
+                    <div className="text-[10px] text-slate-300 font-mono">
+                      Mesero: <strong className="text-white">{order.waiterName}</strong>
                     </div>
 
                     <button
+                      type="button"
                       onClick={() => handleMarkAllOrderReady(order)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition flex items-center gap-1.5 cursor-pointer active:scale-95 ${
+                      className={`px-3 py-2 min-h-9 rounded-xl text-xs font-black uppercase tracking-wider transition flex items-center gap-1.5 cursor-pointer active:scale-95 ${
                         isAllReady
-                          ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs'
-                          : 'bg-amber-600 hover:bg-amber-500 text-slate-950 font-black shadow-xs'
+                          ? 'bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs'
+                          : 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black shadow-xs'
                       }`}
                     >
-                      <Bell className="w-3.5 h-3.5" />
+                      <Bell className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{isAllReady ? 'Listo Despachado' : 'Listo para Servir'}</span>
                     </button>
                   </div>
@@ -371,16 +399,7 @@ export const KitchenDisplayScreen: React.FC = () => {
       </main>
 
       {/* Industrial KDS Footer */}
-      <footer className="bg-slate-900 border-t border-slate-800 px-6 py-2.5 flex flex-wrap items-center justify-between text-xs text-slate-400 gap-2">
-        <div className="flex items-center gap-2">
-          <Store className="w-4 h-4 text-amber-500" />
-          <span>{branch} • KDS Monitor de Cocina</span>
-        </div>
-        <div className="flex items-center gap-3 text-[11px]">
-          <span>Línea Activa: Rodrigo (Chef)</span>
-          <span className="text-emerald-400 font-bold">• Sincronizado en Tiempo Real</span>
-        </div>
-      </footer>
+      <AppFooter variant="dark" />
     </div>
   );
 };

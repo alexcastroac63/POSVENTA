@@ -6,6 +6,7 @@
 import React from 'react';
 import { RestaurantProvider, useRestaurant } from './context/RestaurantContext';
 import { TopNavbar } from './components/layout/TopNavbar';
+import { AppFooter } from './components/layout/AppFooter';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { ChannelSelectScreen } from './components/channel/ChannelSelectScreen';
 import { TableManagementScreen } from './components/tables/TableManagementScreen';
@@ -20,17 +21,18 @@ import { SplitBillModal } from './components/pos/SplitBillModal';
 import { PaymentModal } from './components/pos/PaymentModal';
 import { DiscountAuthModal } from './components/pos/DiscountAuthModal';
 import { HistoricalInvoiceModal } from './components/cashier/HistoricalInvoiceModal';
+import { SkipLink } from './components/common/SkipLink';
 import { CheckCircle } from 'lucide-react';
 
 const MainContent: React.FC = () => {
-  const { currentScreen, toastMessage } = useRestaurant();
+  const { currentScreen, toastMessage, hasPermission } = useRestaurant();
 
   const renderScreen = () => {
     switch (currentScreen) {
       case 'login':
         return <LoginScreen />;
       case 'admin_config':
-        return <AdminConfigLayout />;
+        return hasPermission('accessConfig') ? <AdminConfigLayout /> : <ChannelSelectScreen />;
       case 'channel_select':
         return <ChannelSelectScreen />;
       case 'table_map':
@@ -38,11 +40,11 @@ const MainContent: React.FC = () => {
       case 'pos_order':
         return <PosOrderingScreen />;
       case 'kds':
-        return <KitchenDisplayScreen />;
+        return hasPermission('accessKds') ? <KitchenDisplayScreen /> : <ChannelSelectScreen />;
       case 'cashier':
-        return <CashierManagementScreen />;
+        return hasPermission('accessCashier') ? <CashierManagementScreen /> : <ChannelSelectScreen />;
       case 'reports':
-        return <ReportsAuditScreen />;
+        return hasPermission('accessReports') ? <ReportsAuditScreen /> : <ChannelSelectScreen />;
       case 'sprint_devops':
         return <SprintAndDevOpsHub />;
       default:
@@ -50,56 +52,56 @@ const MainContent: React.FC = () => {
     }
   };
 
+  const toastRegion = toastMessage ? (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      className="fixed bottom-4 right-4 z-50 bg-white border-2 border-emerald-700 text-slate-900 px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 text-xs font-bold animate-bounce motion-reduce:animate-none"
+    >
+      <CheckCircle className="w-4 h-4 text-emerald-700" aria-hidden="true" />
+      <span>{toastMessage}</span>
+    </div>
+  ) : null;
+
   if (currentScreen === 'login') {
     return (
-      <main className="min-h-screen bg-slate-100 flex flex-col font-sans">
-        {renderScreen()}
-        {toastMessage && (
-          <div className="fixed bottom-4 right-4 z-50 bg-white border-2 border-emerald-600 text-slate-900 px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 text-xs font-bold animate-bounce">
-            <CheckCircle className="w-4 h-4 text-emerald-600" />
-            <span>{toastMessage}</span>
-          </div>
-        )}
-      </main>
+      <>
+        <LoginScreen />
+        {toastRegion}
+      </>
     );
   }
 
-  if (currentScreen === 'admin_config') {
+  if (currentScreen === 'admin_config' && hasPermission('accessConfig')) {
     return (
-      <main className="min-h-screen bg-slate-100 flex flex-col font-sans">
+      <>
         <AdminConfigLayout />
-        {toastMessage && (
-          <div className="fixed bottom-4 right-4 z-50 bg-white border-2 border-emerald-600 text-slate-900 px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 text-xs font-bold animate-bounce">
-            <CheckCircle className="w-4 h-4 text-emerald-600" />
-            <span>{toastMessage}</span>
-          </div>
-        )}
-      </main>
+        {toastRegion}
+      </>
     );
   }
 
-  if (currentScreen === 'kds') {
+  if (currentScreen === 'kds' && hasPermission('accessKds')) {
     return (
-      <main className="min-h-screen bg-slate-900 flex flex-col font-sans">
+      <>
         <KitchenDisplayScreen />
-        {toastMessage && (
-          <div className="fixed bottom-4 right-4 z-50 bg-white border-2 border-emerald-600 text-slate-900 px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 text-xs font-bold animate-bounce">
-            <CheckCircle className="w-4 h-4 text-emerald-600" />
-            <span>{toastMessage}</span>
-          </div>
-        )}
-      </main>
+        {toastRegion}
+      </>
     );
   }
 
   // Clean native full-screen layout without artificial laptop/device frames
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-800">
+      <SkipLink targetId="main-content" label="Saltar al contenido principal" />
       <TopNavbar />
 
-      <main className="flex-1 flex flex-col overflow-auto bg-slate-50">
+      <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col overflow-auto bg-slate-50 outline-none">
         {renderScreen()}
       </main>
+
+      <AppFooter />
 
       {/* Global Modals */}
       <PreBillModal />
@@ -109,12 +111,7 @@ const MainContent: React.FC = () => {
       <HistoricalInvoiceModal />
 
       {/* Global Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-4 right-4 z-50 bg-white border-2 border-emerald-600 text-slate-900 px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 text-xs font-bold animate-bounce">
-          <CheckCircle className="w-4 h-4 text-emerald-600" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+      {toastRegion}
     </div>
   );
 };

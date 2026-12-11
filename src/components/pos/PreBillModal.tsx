@@ -5,6 +5,7 @@
 
 import React from 'react';
 import { useRestaurant } from '../../context/RestaurantContext';
+import { useAccessibleDialog } from '../common/useAccessibleDialog';
 import { X, Printer, CheckCircle2, QrCode } from 'lucide-react';
 
 export const PreBillModal: React.FC = () => {
@@ -20,6 +21,8 @@ export const PreBillModal: React.FC = () => {
     setTables,
     showToast,
   } = useRestaurant();
+
+  const dialogRef = useAccessibleDialog(showPreBillModal, () => setShowPreBillModal(false));
 
   if (!showPreBillModal) return null;
 
@@ -54,23 +57,37 @@ export const PreBillModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 font-sans animate-fadeIn">
-      <div className="w-full max-w-md bg-white border border-slate-300 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[95vh]">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) setShowPreBillModal(false);
+      }}
+      className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 font-sans animate-fadeIn motion-reduce:animate-none"
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="prebill-modal-title"
+        tabIndex={-1}
+        className="w-full max-w-md bg-white border border-slate-300 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[95vh] outline-none"
+      >
         {/* Header */}
         <div className="bg-slate-100 px-5 py-3 border-b border-slate-200 flex items-center justify-between">
           <div>
-            <span className="text-[10px] font-mono font-bold text-purple-700 uppercase tracking-wider block">
+            <span className="text-[10px] font-mono font-bold text-purple-800 uppercase tracking-wider block">
               CU-07: EMISIÓN DE PRECUENTAS
             </span>
-            <h3 className="text-base font-black text-slate-900 uppercase">
+            <h2 id="prebill-modal-title" className="text-base font-black text-slate-900 uppercase">
               Ticket Previo para el Cliente
-            </h3>
+            </h2>
           </div>
           <button
+            type="button"
+            aria-label="Cerrar precuenta"
             onClick={() => setShowPreBillModal(false)}
-            className="p-1.5 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-200 cursor-pointer"
+            className="min-w-9 min-h-9 flex items-center justify-center text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-200 cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -80,10 +97,10 @@ export const PreBillModal: React.FC = () => {
             {/* Restaurant Heading */}
             <div className="text-center pb-3 border-b-2 border-dashed border-slate-400">
               <div className="font-black text-sm uppercase tracking-wider">RESTAURANTE XYZ</div>
-              <div className="text-[11px] text-slate-600">POS OMNICANAL & GASTRONOMÍA</div>
-              <div className="text-[10px] text-slate-500 mt-1">{branch}</div>
-              <div className="text-[10px] text-slate-500">RFC/CIF: RESTO-948214-B</div>
-              <div className="text-[10px] text-slate-500">Tel: +34 912 345 678</div>
+              <div className="text-[11px] text-slate-700">POS OMNICANAL & GASTRONOMÍA</div>
+              <div className="text-[10px] text-slate-600 mt-1">{branch}</div>
+              <div className="text-[10px] text-slate-600">RFC/CIF: RESTO-948214-B</div>
+              <div className="text-[10px] text-slate-600">Tel: +34 912 345 678</div>
             </div>
 
             {/* Order Metadata */}
@@ -91,7 +108,9 @@ export const PreBillModal: React.FC = () => {
               <div className="flex justify-between">
                 <span>UBICACIÓN:</span>
                 <span className="font-bold">
-                  {selectedTable ? `${selectedTable.salonName} - MESA ${selectedTable.number}` : selectedChannel.toUpperCase()}
+                  {selectedTable
+                    ? `${selectedTable.salonName} - ${selectedTable.name || `MESA ${selectedTable.number}`} (#${selectedTable.number})`
+                    : selectedChannel.toUpperCase()}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -119,13 +138,13 @@ export const PreBillModal: React.FC = () => {
                     <span>${item.subtotal.toFixed(2)}</span>
                   </div>
                   {item.selectedModifiers.map((mod, i) => (
-                    <div key={i} className="text-[10px] text-slate-600 pl-3 flex justify-between">
+                    <div key={i} className="text-[10px] text-slate-700 pl-3 flex justify-between">
                       <span>+ {mod.optionName}</span>
                       {mod.priceDelta > 0 && <span>+${mod.priceDelta.toFixed(2)}</span>}
                     </div>
                   ))}
                   {item.notes && (
-                    <div className="text-[10px] text-slate-500 pl-3 italic">
+                    <div className="text-[10px] text-slate-600 pl-3 italic">
                       Nota: {item.notes}
                     </div>
                   )}
@@ -140,7 +159,7 @@ export const PreBillModal: React.FC = () => {
                 <span>${subtotal.toFixed(2)}</span>
               </div>
               {discountPercentage > 0 && (
-                <div className="flex justify-between text-rose-700 font-bold">
+                <div className="flex justify-between text-rose-800 font-bold">
                   <span>DESCUENTO ({discountPercentage}%):</span>
                   <span>-${discountAmount.toFixed(2)}</span>
                 </div>
@@ -157,8 +176,8 @@ export const PreBillModal: React.FC = () => {
 
             {/* Suggested Tips */}
             <div className="py-2.5 border-b border-dashed border-slate-400 text-[10px] text-center space-y-1">
-              <span className="font-bold block text-slate-700">PROPINA SUGERIDA (OPCIONAL):</span>
-              <div className="flex justify-between text-slate-600 px-2">
+              <span className="font-bold block text-slate-800">PROPINA SUGERIDA (OPCIONAL):</span>
+              <div className="flex justify-between text-slate-700 px-2">
                 <span>10%: ${tip10}</span>
                 <span>15%: ${tip15}</span>
                 <span>20%: ${tip20}</span>
@@ -166,14 +185,14 @@ export const PreBillModal: React.FC = () => {
             </div>
 
             {/* Footer Notice */}
-            <div className="pt-3 text-center space-y-1 text-[9px] text-slate-500">
-              <div className="font-bold uppercase tracking-wider text-slate-700">
+            <div className="pt-3 text-center space-y-1 text-[9px] text-slate-600">
+              <div className="font-bold uppercase tracking-wider text-slate-800">
                 *** PRECUENTA INFORMATIVA ***
               </div>
               <div>NO VÁLIDO COMO FACTURA FISCAL</div>
               <div>¡GRACIAS POR SU VISITA!</div>
               <div className="pt-1 flex justify-center">
-                <QrCode className="w-10 h-10 text-slate-700" />
+                <QrCode className="w-10 h-10 text-slate-800" aria-hidden="true" />
               </div>
             </div>
           </div>
@@ -182,26 +201,29 @@ export const PreBillModal: React.FC = () => {
         {/* Action Buttons */}
         <div className="p-3 bg-white border-t border-slate-200 flex items-center justify-between gap-2">
           <button
+            type="button"
             onClick={() => setShowPreBillModal(false)}
-            className="px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+            className="px-3 py-2 min-h-9 border border-slate-500 text-xs font-bold text-slate-800 hover:bg-slate-100 rounded-xl transition cursor-pointer"
           >
             Cerrar
           </button>
 
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={handleMarkPreBill}
-              className="px-3 py-2 bg-purple-50 hover:bg-purple-100 border border-purple-300 text-purple-800 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+              className="px-3 py-2 min-h-9 bg-purple-50 hover:bg-purple-100 border border-purple-600 text-purple-900 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
             >
-              <CheckCircle2 className="w-3.5 h-3.5" />
+              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Marcar Precuenta</span>
             </button>
 
             <button
+              type="button"
               onClick={handlePrint}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black uppercase tracking-wider transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+              className="px-4 py-2 min-h-9 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-black uppercase tracking-wider transition flex items-center gap-1.5 shadow-sm cursor-pointer"
             >
-              <Printer className="w-3.5 h-3.5" />
+              <Printer className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Imprimir Ticket</span>
             </button>
           </div>

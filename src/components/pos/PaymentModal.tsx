@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRestaurant } from '../../context/RestaurantContext';
+import { useAccessibleDialog } from '../common/useAccessibleDialog';
 import { PaymentMethod, PaymentEntry } from '../../types/restaurant';
 import { HistoricalInvoiceCard } from '../cashier/HistoricalInvoiceCard';
 import confetti from 'canvas-confetti';
@@ -20,7 +21,6 @@ import {
   ShieldCheck,
   Printer,
   ArrowRight,
-  Check,
 } from 'lucide-react';
 
 export const PaymentModal: React.FC = () => {
@@ -46,6 +46,26 @@ export const PaymentModal: React.FC = () => {
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
   const [changeAmount, setChangeAmount] = useState<number>(0);
 
+  // Navigate back to channels screen (Request 4)
+  const handleAcceptToChannels = () => {
+    setShowPaymentModal(false);
+    setIsSuccess(false);
+    setTenders([]);
+    setChangeAmount(0);
+    setCurrentScreen('channel_select');
+    showToast('Cobro liquidado • Retornando a Pantalla de Canales');
+  };
+
+  const handleDismiss = () => {
+    if (isSuccess) {
+      handleAcceptToChannels();
+    } else {
+      setShowPaymentModal(false);
+    }
+  };
+
+  const dialogRef = useAccessibleDialog(showPaymentModal, handleDismiss);
+
   // Initialize tenders only once when the modal opens
   useEffect(() => {
     if (showPaymentModal) {
@@ -55,6 +75,19 @@ export const PaymentModal: React.FC = () => {
       setChangeAmount(0);
     }
   }, [showPaymentModal]);
+
+  // Keyboard shortcut: Press Enter or Escape on success screen to immediately accept
+  useEffect(() => {
+    if (!showPaymentModal || !isSuccess) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === 'Escape') {
+        e.preventDefault();
+        handleAcceptToChannels();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showPaymentModal, isSuccess]);
 
   if (!showPaymentModal) return null;
 
@@ -106,29 +139,6 @@ export const PaymentModal: React.FC = () => {
     }
   };
 
-  // Keyboard shortcut: Press Enter or Escape on success screen to immediately accept
-  useEffect(() => {
-    if (!isSuccess) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === 'Escape') {
-        e.preventDefault();
-        handleAcceptToChannels();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isSuccess]);
-
-  // Navigate back to channels screen (Request 4)
-  const handleAcceptToChannels = () => {
-    setShowPaymentModal(false);
-    setIsSuccess(false);
-    setTenders([]);
-    setChangeAmount(0);
-    setCurrentScreen('channel_select');
-    showToast('Cobro liquidado • Retornando a Pantalla de Canales');
-  };
-
   // Navigate back to origin channel (e.g. Mesas)
   const handleAcceptToOrigin = () => {
     setShowPaymentModal(false);
@@ -152,68 +162,62 @@ export const PaymentModal: React.FC = () => {
           else setShowPaymentModal(false);
         }
       }}
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 font-sans animate-fadeIn"
+      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 font-sans animate-fadeIn motion-reduce:animate-none"
     >
-      <div className="w-full max-w-3xl bg-white border border-slate-300 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[94vh]">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="payment-modal-title"
+        tabIndex={-1}
+        className="w-full max-w-3xl bg-white border border-slate-300 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[94vh] outline-none"
+      >
         {/* Header */}
         <div
           className={`px-6 py-4 border-b flex items-center justify-between ${
             isSuccess
-              ? 'bg-emerald-600 text-white border-emerald-700'
+              ? 'bg-emerald-700 text-white border-emerald-800'
               : 'bg-slate-100 text-slate-900 border-slate-200'
           }`}
         >
           {isSuccess && lastProcessedInvoice ? (
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-white/20 border-2 border-white/40 flex items-center justify-center flex-shrink-0 animate-bounce">
+              <div className="w-10 h-10 rounded-full bg-white/20 border-2 border-white/40 flex items-center justify-center flex-shrink-0 animate-bounce motion-reduce:animate-none" aria-hidden="true">
                 <CheckCircle2 className="w-6 h-6 text-white" />
               </div>
               <div>
                 <span className="text-[10px] font-mono font-bold tracking-widest uppercase bg-white/25 px-2 py-0.5 rounded text-white inline-block">
                   COMPROBANTE OFICIAL EMITIDO
                 </span>
-                <h3 className="text-base sm:text-lg font-black tracking-tight mt-0.5">
+                <h2 id="payment-modal-title" className="text-base sm:text-lg font-black tracking-tight mt-0.5">
                   ¡Cobro Realizado con Éxito!
-                </h3>
-                <p className="text-xs text-emerald-100 font-mono">
-                  Factura Emitida: <strong className="text-white underline">{lastProcessedInvoice.header.documentNumber}</strong> (Ticket #{lastProcessedInvoice.header.ticketNumber})
-                </p>
+                </h2>
               </div>
             </div>
           ) : (
             <div>
-              <span className="text-[10px] font-mono font-bold text-emerald-700 uppercase tracking-wider block">
+              <span className="text-[10px] font-mono font-bold text-emerald-800 uppercase tracking-wider block">
                 CU-08: PROCESAMIENTO DE PAGOS & COBROS MIXTOS
               </span>
-              <h3 className="text-lg sm:text-xl font-black text-slate-900 uppercase">
+              <h2 id="payment-modal-title" className="text-lg sm:text-xl font-black text-slate-900 uppercase">
                 Liquidación de Cuenta {selectedTable ? `- Mesa ${selectedTable.number}` : ''}
-              </h3>
+              </h2>
             </div>
           )}
 
           <div className="flex items-center gap-2">
-            {isSuccess && (
-              <button
-                type="button"
-                onClick={handleAcceptToChannels}
-                className="px-3.5 py-1.5 bg-white text-emerald-800 hover:bg-emerald-50 rounded-xl text-xs font-black shadow-xs transition flex items-center gap-1 cursor-pointer active:scale-95"
-                title="Aceptar y volver a la pantalla de Canales"
-              >
-                <Check className="w-3.5 h-3.5" />
-                <span>Aceptar</span>
-              </button>
-            )}
-
             <button
+              type="button"
+              aria-label={isSuccess ? 'Aceptar y cerrar comprobante' : 'Cerrar modal de cobro'}
               onClick={isSuccess ? handleAcceptToChannels : () => setShowPaymentModal(false)}
-              className={`p-1.5 rounded-lg transition cursor-pointer ${
+              className={`min-w-9 min-h-9 flex items-center justify-center rounded-lg transition cursor-pointer ${
                 isSuccess
-                  ? 'text-white/80 hover:text-white hover:bg-emerald-700'
-                  : 'text-slate-500 hover:text-slate-900 hover:bg-slate-200'
+                  ? 'text-white hover:bg-emerald-800'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'
               }`}
               title={isSuccess ? 'Aceptar y volver a la pantalla de Canales' : 'Cerrar'}
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -226,19 +230,19 @@ export const PaymentModal: React.FC = () => {
               {changeAmount > 0 && (
                 <div className="bg-emerald-50 border-2 border-emerald-400 text-emerald-950 rounded-2xl p-4 flex items-center justify-between shadow-2xs">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
-                      <Banknote className="w-5 h-5" />
+                    <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center" aria-hidden="true">
+                      <Banknote className="w-5 h-5" aria-hidden="true" />
                     </div>
                     <div>
                       <span className="text-xs font-black uppercase font-mono block text-emerald-900">
                         CAMBIO / VUELTO A ENTREGAR:
                       </span>
-                      <span className="text-[11px] text-emerald-700 font-medium">
+                      <span className="text-[11px] text-emerald-800 font-medium">
                         Entregar al cliente de inmediato
                       </span>
                     </div>
                   </div>
-                  <span className="text-3xl font-black font-mono text-emerald-700">
+                  <span className="text-3xl font-black font-mono text-emerald-800">
                     ${changeAmount.toFixed(2)}
                   </span>
                 </div>
@@ -255,9 +259,9 @@ export const PaymentModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="w-full sm:w-auto px-4 py-2.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                className="w-full sm:w-auto px-4 py-2.5 min-h-10 bg-slate-100 hover:bg-slate-200 border border-slate-500 text-slate-800 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
               >
-                <Printer className="w-4 h-4 text-slate-600" />
+                <Printer className="w-4 h-4 text-slate-600" aria-hidden="true" />
                 <span>Imprimir Factura</span>
               </button>
 
@@ -266,7 +270,7 @@ export const PaymentModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleAcceptToOrigin}
-                    className="w-full sm:w-auto px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs sm:text-sm transition cursor-pointer active:scale-98 flex items-center justify-center gap-1.5"
+                    className="w-full sm:w-auto px-5 py-3 min-h-10 bg-slate-100 hover:bg-slate-200 border border-slate-500 text-slate-800 font-bold rounded-xl text-xs sm:text-sm transition cursor-pointer active:scale-98 flex items-center justify-center gap-1.5"
                   >
                     <span>Volver a Mesas (Salón)</span>
                   </button>
@@ -275,9 +279,9 @@ export const PaymentModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleAcceptToChannels}
-                  className="w-full sm:w-auto px-8 py-3 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-black rounded-xl text-xs sm:text-sm uppercase tracking-wider transition shadow-md cursor-pointer flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto px-8 py-3 min-h-11 bg-emerald-700 hover:bg-emerald-800 active:scale-98 text-white font-black rounded-xl text-xs sm:text-sm uppercase tracking-wider transition shadow-md cursor-pointer flex items-center justify-center gap-2"
                 >
-                  <CheckCircle2 className="w-4 h-4" />
+                  <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                   <span>Aceptar y Volver a Canales</span>
                 </button>
               </div>
@@ -285,36 +289,36 @@ export const PaymentModal: React.FC = () => {
           </>
         ) : (
           /* Payment Form */
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 bg-white">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleProcess();
+            }}
+            className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 bg-white"
+          >
             {/* Amount Banner */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-center shadow-2xs">
-                <span className="text-[10px] font-mono uppercase text-slate-500 block font-bold">TOTAL A PAGAR</span>
+              <div className="text-center py-1">
+                <span className="text-[10px] font-mono uppercase text-slate-600 block font-bold">TOTAL A PAGAR</span>
                 <span className="text-xl font-black text-slate-900 font-mono mt-0.5 block">
                   ${orderTotal.toFixed(2)}
                 </span>
               </div>
 
-              <div className="bg-sky-50 border border-sky-200 rounded-xl p-3.5 text-center shadow-2xs">
-                <span className="text-[10px] font-mono uppercase text-sky-700 block font-bold">ABONADO TOTAL</span>
+              <div className="text-center py-1">
+                <span className="text-[10px] font-mono uppercase text-sky-800 block font-bold">ABONADO TOTAL</span>
                 <span className="text-xl font-black text-sky-800 font-mono mt-0.5 block">
                   ${totalTendered.toFixed(2)}
                 </span>
               </div>
 
-              <div
-                className={`border rounded-xl p-3.5 text-center shadow-2xs ${
-                  remainingBalance > 0
-                    ? 'bg-amber-50 border-amber-200'
-                    : 'bg-emerald-50 border-emerald-200'
-                }`}
-              >
-                <span className="text-[10px] font-mono uppercase block font-bold text-slate-600">
+              <div className="text-center py-1">
+                <span className="text-[10px] font-mono uppercase block font-bold text-slate-700">
                   {remainingBalance > 0 ? 'SALDO RESTANTE' : 'CAMBIO / VUELTO'}
                 </span>
                 <span
                   className={`text-xl font-black font-mono mt-0.5 block ${
-                    remainingBalance > 0 ? 'text-amber-700' : 'text-emerald-700'
+                    remainingBalance > 0 ? 'text-amber-800' : 'text-emerald-800'
                   }`}
                 >
                   ${(remainingBalance > 0 ? remainingBalance : changeDue).toFixed(2)}
@@ -324,46 +328,52 @@ export const PaymentModal: React.FC = () => {
 
             {/* Auto-fill Remaining Balance Quick Action */}
             {remainingBalance > 0 && (
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+              <fieldset className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+                <legend className="sr-only">
+                  Auto-rellenar saldo restante por método de pago
+                </legend>
                 <div className="flex items-center gap-2 text-xs text-amber-900 font-semibold">
-                  <Zap className="w-4 h-4 text-amber-600" />
+                  <Zap className="w-4 h-4 text-amber-700" aria-hidden="true" />
                   <span>Auto-rellenar saldo restante (${remainingBalance.toFixed(2)}) con:</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button
+                    type="button"
                     onClick={() => handleAutoFillRemaining('efectivo')}
-                    className="px-2.5 py-1 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 text-emerald-800 rounded-lg text-xs font-bold transition cursor-pointer shadow-2xs"
+                    className="px-2.5 py-1 min-h-8 bg-emerald-50 border border-emerald-600 hover:bg-emerald-100 text-emerald-900 rounded-lg text-xs font-bold transition cursor-pointer shadow-2xs"
                   >
                     Efectivo
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleAutoFillRemaining('tarjeta')}
-                    className="px-2.5 py-1 bg-sky-50 border border-sky-300 hover:bg-sky-100 text-sky-800 rounded-lg text-xs font-bold transition cursor-pointer shadow-2xs"
+                    className="px-2.5 py-1 min-h-8 bg-sky-50 border border-sky-600 hover:bg-sky-100 text-sky-900 rounded-lg text-xs font-bold transition cursor-pointer shadow-2xs"
                   >
                     Tarjeta
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleAutoFillRemaining('vales')}
-                    className="px-2.5 py-1 bg-purple-50 border border-purple-300 hover:bg-purple-100 text-purple-800 rounded-lg text-xs font-bold transition cursor-pointer shadow-2xs"
+                    className="px-2.5 py-1 min-h-8 bg-purple-50 border border-purple-600 hover:bg-purple-100 text-purple-900 rounded-lg text-xs font-bold transition cursor-pointer shadow-2xs"
                   >
                     Vales
                   </button>
                 </div>
-              </div>
+              </fieldset>
             )}
 
             {/* Fast Cash Denominations Buttons */}
-            <div>
-              <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-wider block mb-2">
+            <fieldset>
+              <legend className="text-xs font-mono font-bold text-slate-600 uppercase tracking-wider block mb-2">
                 Billetes Rápidos (Efectivo):
-              </span>
+              </legend>
               <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
                 {[10, 20, 50, 100].map((val) => (
                   <button
                     key={val}
                     type="button"
                     onClick={() => handleFastCash(val)}
-                    className="p-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 rounded-xl font-mono font-bold text-xs transition cursor-pointer shadow-2xs active:scale-95 text-center"
+                    className="p-2 min-h-9 bg-emerald-50 hover:bg-emerald-100 border border-emerald-600 text-emerald-900 rounded-xl font-mono font-bold text-xs transition cursor-pointer shadow-2xs active:scale-95 text-center"
                   >
                     +${val}
                   </button>
@@ -373,43 +383,43 @@ export const PaymentModal: React.FC = () => {
                     key={val}
                     type="button"
                     onClick={() => handleFastCash(val)}
-                    className="p-2 bg-slate-50 hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-xl font-mono font-bold text-xs transition cursor-pointer shadow-2xs active:scale-95 text-center"
+                    className="p-2 min-h-9 bg-slate-50 hover:bg-slate-100 border border-slate-500 text-slate-800 rounded-xl font-mono font-bold text-xs transition cursor-pointer shadow-2xs active:scale-95 text-center"
                   >
                     +${val}
                   </button>
                 ))}
               </div>
-            </div>
+            </fieldset>
 
             {/* Split / Tendered Entries List */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-wider block">
+                <h3 className="text-xs font-mono font-bold text-slate-600 uppercase tracking-wider block">
                   Desglose de Formas de Pago Ingresadas:
-                </span>
-                <span className="text-[11px] text-slate-500">
+                </h3>
+                <span className="text-[11px] text-slate-600">
                   {tenders.length} método(s) registrado(s)
                 </span>
               </div>
 
-              <div className="space-y-2">
+              <ul className="space-y-2">
                 {tenders.map((entry, idx) => (
-                  <div
+                  <li
                     key={idx}
                     className="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50/60 shadow-2xs"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-emerald-700 font-bold">
+                      <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-emerald-700 font-bold" aria-hidden="true">
                         {entry.method === 'efectivo' && <Banknote className="w-4 h-4 text-emerald-600" />}
                         {entry.method === 'tarjeta' && <CreditCard className="w-4 h-4 text-sky-600" />}
                         {entry.method === 'vales' && <Ticket className="w-4 h-4 text-purple-600" />}
                         {entry.method === 'transferencia' && <QrCode className="w-4 h-4 text-amber-600" />}
                       </div>
                       <div>
-                        <span className="text-xs font-bold text-slate-800 uppercase block">
+                        <span className="text-xs font-bold text-slate-900 uppercase block">
                           {entry.method}
                         </span>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[10px] text-slate-600">
                           {entry.method === 'efectivo' ? 'Pago en caja' : 'Comprobante digital'}
                         </span>
                       </div>
@@ -422,16 +432,18 @@ export const PaymentModal: React.FC = () => {
                         </span>
                       </div>
                       <button
+                        type="button"
+                        aria-label={`Eliminar abono de ${entry.method} por $${entry.amount.toFixed(2)}`}
                         onClick={() => handleRemoveTender(idx)}
-                        className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                        className="min-w-8 min-h-8 flex items-center justify-center text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer"
                         title="Eliminar este abono"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
 
             {/* Bottom Actions */}
@@ -439,18 +451,17 @@ export const PaymentModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowPaymentModal(false)}
-                className="px-4 py-3 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold uppercase tracking-wider transition cursor-pointer shadow-2xs"
+                className="px-4 py-3 min-h-11 bg-white hover:bg-slate-100 border border-slate-500 text-slate-800 rounded-xl text-xs font-bold uppercase tracking-wider transition cursor-pointer shadow-2xs"
               >
                 Cancelar
               </button>
 
               <button
-                type="button"
-                onClick={handleProcess}
+                type="submit"
                 disabled={totalTendered < orderTotal}
-                className="flex-1 py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black rounded-xl text-xs uppercase tracking-wider transition shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                className="flex-1 py-3.5 px-4 min-h-11 bg-emerald-700 hover:bg-emerald-800 active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black rounded-xl text-xs uppercase tracking-wider transition shadow-md flex items-center justify-center gap-2 cursor-pointer"
               >
-                <ShieldCheck className="w-4 h-4" />
+                <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                 <span>
                   {totalTendered >= orderTotal
                     ? `Liquidar y Emitir Factura ($${totalTendered.toFixed(2)})`
@@ -458,7 +469,7 @@ export const PaymentModal: React.FC = () => {
                 </span>
               </button>
             </div>
-          </div>
+          </form>
         )}
       </div>
     </div>

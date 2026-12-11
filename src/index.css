@@ -1,1 +1,47 @@
 @import "tailwindcss";
+
+/* WCAG 2.2 AA Foundations */
+html {
+  /* 2.4.11 Focus Not Obscured: prevent sticky top bars from covering focused elements */
+  scroll-padding-top: 84px;
+}
+
+/* 2.4.7 Focus Visible: high-contrast focus indicator for keyboard & switch users */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #047857 !important;
+  outline-offset: 2px !important;
+}
+
+/* Dark-surface high-contrast focus indicator (e.g., KDS & dark headers) */
+.bg-slate-900 button:focus-visible,
+.bg-slate-900 a:focus-visible,
+.bg-slate-900 input:focus-visible,
+.bg-slate-900 select:focus-visible,
+.bg-slate-900 textarea:focus-visible,
+.bg-slate-900 [tabindex]:focus-visible,
+.bg-slate-950 button:focus-visible,
+.bg-slate-950 a:focus-visible,
+.bg-slate-950 input:focus-visible,
+.bg-slate-950 select:focus-visible,
+.bg-slate-950 textarea:focus-visible,
+.bg-slate-950 [tabindex]:focus-visible {
+  outline: 3px solid #34d399 !important;
+  outline-offset: 2px !important;
+}
+
+/* 2.3.3 Animation from Interactions: respect user motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

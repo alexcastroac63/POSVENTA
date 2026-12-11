@@ -12,7 +12,12 @@ import {
 } from 'lucide-react';
 
 export const SprintAndDevOpsHub: React.FC = () => {
-  const { sprintStories, showToast } = useRestaurant();
+  const { sprintStories, showToast, currentScreen } = useRestaurant();
+  const isStandalone = currentScreen === 'sprint_devops';
+  const MainHeading: React.ElementType = isStandalone ? 'h1' : 'h2';
+  const SectionHeading: React.ElementType = isStandalone ? 'h2' : 'h3';
+  const SubHeading: React.ElementType = isStandalone ? 'h3' : 'h4';
+  const CardHeading: React.ElementType = isStandalone ? 'h4' : 'h5';
   const [activeTab, setActiveTab] = useState<'sprint' | 'docker' | 'nginx' | 's3' | 'cicd' | 'backend' | 'schema'>('sprint');
   const [schemaSubTab, setSchemaSubTab] = useState<'ddl' | 'seed'>('ddl');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -640,70 +645,109 @@ COMMIT;`;
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-4 border-b border-slate-200 gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 uppercase tracking-tight">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-700" aria-hidden="true"></span>
+            <MainHeading className="text-xl sm:text-2xl font-black text-slate-900 uppercase tracking-tight">
               Metodología Ágil (Sprint 2 Semanas) & Arquitectura DevOps
-            </h1>
+            </MainHeading>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-slate-600 mt-0.5">
             Planificación ágil de Historias de Usuario (CU-01 a CU-13), Base de Datos PostgreSQL, Docker S3, Backend y Pipeline CI/CD.
           </p>
         </div>
 
         {/* Tab Buttons */}
-        <div className="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-slate-300 overflow-x-auto text-xs font-bold shadow-2xs">
+        <div
+          role="tablist"
+          aria-label="Secciones de arquitectura y sprint"
+          className="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-slate-300 overflow-x-auto text-xs font-bold shadow-2xs"
+        >
           <button
+            id="devops-tab-sprint"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'sprint'}
+            aria-controls="devops-panel-sprint"
             onClick={() => setActiveTab('sprint')}
-            className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-              activeTab === 'sprint' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            className={`px-3 py-1.5 min-h-8 rounded-lg transition cursor-pointer ${
+              activeTab === 'sprint' ? 'bg-emerald-700 text-white shadow-xs' : 'text-slate-700 hover:text-slate-900'
             }`}
           >
             Tablero Sprint (2 Semanas)
           </button>
           <button
+            id="devops-tab-schema"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'schema'}
+            aria-controls="devops-panel-schema"
             onClick={() => setActiveTab('schema')}
-            className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-              activeTab === 'schema' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            className={`px-3 py-1.5 min-h-8 rounded-lg transition cursor-pointer ${
+              activeTab === 'schema' ? 'bg-indigo-700 text-white shadow-xs' : 'text-slate-700 hover:text-slate-900'
             }`}
           >
             Esquema BD (PostgreSQL)
           </button>
           <button
+            id="devops-tab-docker"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'docker'}
+            aria-controls="devops-panel-docker"
             onClick={() => setActiveTab('docker')}
-            className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-              activeTab === 'docker' ? 'bg-sky-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            className={`px-3 py-1.5 min-h-8 rounded-lg transition cursor-pointer ${
+              activeTab === 'docker' ? 'bg-sky-700 text-white shadow-xs' : 'text-slate-700 hover:text-slate-900'
             }`}
           >
             docker-compose.yml
           </button>
           <button
+            id="devops-tab-nginx"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'nginx'}
+            aria-controls="devops-panel-nginx"
             onClick={() => setActiveTab('nginx')}
-            className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-              activeTab === 'nginx' ? 'bg-teal-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            className={`px-3 py-1.5 min-h-8 rounded-lg transition cursor-pointer ${
+              activeTab === 'nginx' ? 'bg-teal-700 text-white shadow-xs' : 'text-slate-700 hover:text-slate-900'
             }`}
           >
             nginx.conf
           </button>
           <button
+            id="devops-tab-s3"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 's3'}
+            aria-controls="devops-panel-s3"
             onClick={() => setActiveTab('s3')}
-            className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-              activeTab === 's3' ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            className={`px-3 py-1.5 min-h-8 rounded-lg transition cursor-pointer ${
+              activeTab === 's3' ? 'bg-amber-700 text-white shadow-xs' : 'text-slate-700 hover:text-slate-900'
             }`}
           >
             Dockerfile
           </button>
           <button
+            id="devops-tab-cicd"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'cicd'}
+            aria-controls="devops-panel-cicd"
             onClick={() => setActiveTab('cicd')}
-            className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-              activeTab === 'cicd' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            className={`px-3 py-1.5 min-h-8 rounded-lg transition cursor-pointer ${
+              activeTab === 'cicd' ? 'bg-purple-700 text-white shadow-xs' : 'text-slate-700 hover:text-slate-900'
             }`}
           >
             Pipeline CI/CD
           </button>
           <button
+            id="devops-tab-backend"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'backend'}
+            aria-controls="devops-panel-backend"
             onClick={() => setActiveTab('backend')}
-            className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-              activeTab === 'backend' ? 'bg-slate-800 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            className={`px-3 py-1.5 min-h-8 rounded-lg transition cursor-pointer ${
+              activeTab === 'backend' ? 'bg-slate-800 text-white shadow-xs' : 'text-slate-700 hover:text-slate-900'
             }`}
           >
             Backend C# .NET 8
@@ -712,7 +756,12 @@ COMMIT;`;
       </div>
 
       {activeTab === 'sprint' && (
-        <div className="mt-5 space-y-6">
+        <div
+          id="devops-panel-sprint"
+          role="tabpanel"
+          aria-labelledby="devops-tab-sprint"
+          className="mt-5 space-y-6"
+        >
           {/* Sprint Meta Banner */}
           <div className="bg-white border border-slate-300 rounded-2xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm">
             <div>
@@ -720,21 +769,28 @@ COMMIT;`;
                 <span className="text-[10px] font-mono font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 uppercase">
                   SPRINT 1 - RESTO-XYZ MVP OMNICANAL
                 </span>
-                <span className="text-xs text-slate-500 font-mono">Duración: 10 días hábiles (2 semanas)</span>
+                <span className="text-xs text-slate-600 font-mono">Duración: 10 días hábiles (2 semanas)</span>
               </div>
-              <h3 className="text-lg font-black text-slate-900 mt-1">
+              <SectionHeading className="text-lg font-black text-slate-900 mt-1">
                 Objetivo del Sprint: Entrega Integral de Flujos POS, KDS, Cobros y Despliegue en Contenedores
-              </h3>
+              </SectionHeading>
             </div>
 
             <div className="flex items-center gap-4 text-xs font-mono">
               <div className="text-right">
-                <span className="text-slate-500 block text-[10px] uppercase">VELOCIDAD DEL SPRINT</span>
+                <span className="text-slate-600 block text-[10px] uppercase">VELOCIDAD DEL SPRINT</span>
                 <span className="text-xl font-black text-emerald-700">{donePoints} / {totalPoints} Pts</span>
               </div>
-              <div className="w-24 h-3 bg-slate-200 rounded-full overflow-hidden">
+              <div
+                role="progressbar"
+                aria-label="Progreso de puntos completados del sprint"
+                aria-valuenow={Math.round((donePoints / totalPoints) * 100)}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                className="w-24 h-3 bg-slate-200 rounded-full overflow-hidden border border-slate-400"
+              >
                 <div
-                  className="h-full bg-emerald-600 rounded-full"
+                  className="h-full bg-emerald-700 rounded-full"
                   style={{ width: `${Math.round((donePoints / totalPoints) * 100)}%` }}
                 ></div>
               </div>
@@ -746,33 +802,33 @@ COMMIT;`;
             <div className="bg-white border border-slate-200 p-3 rounded-xl shadow-2xs">
               <span className="text-[10px] font-mono text-emerald-700 uppercase font-bold block">DÍA 1: PLANNING</span>
               <span className="text-xs font-bold text-slate-800 block mt-0.5">Definición de Historias & Fichas Personas</span>
-              <span className="text-[10px] text-slate-500">Estimación en Story Points Fibonacci</span>
+              <span className="text-[10px] text-slate-600">Estimación en Story Points Fibonacci</span>
             </div>
             <div className="bg-white border border-slate-200 p-3 rounded-xl shadow-2xs">
               <span className="text-[10px] font-mono text-sky-700 uppercase font-bold block">DIARIOS: STANDUPS</span>
               <span className="text-xs font-bold text-slate-800 block mt-0.5">Sincronización 15 min a las 09:00</span>
-              <span className="text-[10px] text-slate-500">Bloqueos de Tablets y KDS</span>
+              <span className="text-[10px] text-slate-600">Bloqueos de Tablets y KDS</span>
             </div>
             <div className="bg-white border border-slate-200 p-3 rounded-xl shadow-2xs">
               <span className="text-[10px] font-mono text-purple-700 uppercase font-bold block">DÍA 10: DEMO REVIEW</span>
               <span className="text-xs font-bold text-slate-800 block mt-0.5">Demostración en Vivo del Flujo Wireframe</span>
-              <span className="text-[10px] text-slate-500">Aprobación con Sofia, Carlos, Rodrigo y Elena</span>
+              <span className="text-[10px] text-slate-600">Aprobación con Sofia, Carlos, Rodrigo y Elena</span>
             </div>
             <div className="bg-white border border-slate-200 p-3 rounded-xl shadow-2xs">
-              <span className="text-[10px] font-mono text-amber-700 uppercase font-bold block">DÍA 10: RETROSPECTIVA</span>
+              <span className="text-[10px] font-mono text-amber-800 uppercase font-bold block">DÍA 10: RETROSPECTIVA</span>
               <span className="text-xs font-bold text-slate-800 block mt-0.5">Mejora Continua y Calidad de Código</span>
-              <span className="text-[10px] text-slate-500">Preparación para Sprint 2</span>
+              <span className="text-[10px] text-slate-600">Preparación para Sprint 2</span>
             </div>
           </div>
 
           {/* User Stories Cards */}
           <div>
-            <h4 className="text-sm font-black text-slate-900 uppercase tracking-wider mb-3">
+            <SubHeading className="text-sm font-black text-slate-900 uppercase tracking-wider mb-3">
               Historias de Usuario del Sprint (Mapeadas a Requerimientos):
-            </h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            </SubHeading>
+            <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {sprintStories.map((story) => (
-                <div
+                <li
                   key={story.id}
                   className="bg-white border border-slate-200 hover:border-emerald-500 rounded-2xl p-4 flex flex-col justify-between transition group shadow-2xs hover:shadow-sm"
                 >
@@ -781,7 +837,7 @@ COMMIT;`;
                       <span className="text-[10px] font-mono font-bold bg-slate-100 border border-slate-200 text-emerald-800 px-2 py-0.5 rounded">
                         {story.code}
                       </span>
-                      <span className="text-[10px] font-mono font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                      <span className="text-[10px] font-mono font-bold text-amber-900 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                         {story.storyPoints} Story Points
                       </span>
                     </div>
@@ -790,22 +846,22 @@ COMMIT;`;
                       {story.persona}
                     </span>
 
-                    <h5 className="text-xs sm:text-sm font-black text-slate-900 leading-snug group-hover:text-emerald-700 transition">
+                    <CardHeading className="text-xs sm:text-sm font-black text-slate-900 leading-snug group-hover:text-emerald-700 transition">
                       {story.title}
-                    </h5>
+                    </CardHeading>
 
-                    <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
+                    <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
                       {story.description}
                     </p>
 
                     <div className="mt-3 pt-2 border-t border-slate-100">
-                      <span className="text-[10px] font-mono uppercase text-slate-400 block font-bold mb-1">
+                      <span className="text-[10px] font-mono uppercase text-slate-600 block font-bold mb-1">
                         Criterios de Aceptación:
                       </span>
-                      <ul className="text-[10px] text-slate-600 space-y-0.5">
+                      <ul className="text-[10px] text-slate-700 space-y-0.5">
                         {story.acceptanceCriteria.map((ac, i) => (
                           <li key={i} className="flex items-center gap-1.5">
-                            <CheckCircle2 className="w-3 h-3 text-emerald-600 flex-shrink-0" />
+                            <CheckCircle2 className="w-3 h-3 text-emerald-700 flex-shrink-0" aria-hidden="true" />
                             <span>{ac}</span>
                           </li>
                         ))}
@@ -814,43 +870,49 @@ COMMIT;`;
                   </div>
 
                   <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[10px] font-mono">
-                    <span className="text-slate-500">Día {story.dayAssigned}</span>
+                    <span className="text-slate-600">Día {story.dayAssigned}</span>
                     <span className="text-emerald-800 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                       COMPLETADA ✓
                     </span>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         </div>
       )}
 
       {activeTab === 'docker' && (
-        <div className="mt-5 space-y-4">
+        <div
+          id="devops-panel-docker"
+          role="tabpanel"
+          aria-labelledby="devops-tab-docker"
+          className="mt-5 space-y-4"
+        >
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs">
             <span className="font-bold text-amber-900 block mb-1">
               ⚠️ ¿El puerto 8080 ya está ocupado en tu equipo?
             </span>
-            <p className="text-amber-800 leading-relaxed mb-2">
+            <p className="text-amber-900 leading-relaxed mb-2">
               Si tu sistema muestra <code className="bg-amber-100 px-1 rounded font-mono">port is already allocated</code> o el puerto 8080 está en uso por otro programa, simplemente asigna cualquier otro puerto libre a tu máquina:
             </p>
             <div className="space-y-1.5 font-mono text-[11px] bg-amber-100/70 p-2.5 rounded-lg border border-amber-200 text-amber-950">
-              <div><span className="text-slate-500 font-sans">Opción A (Puerto 8085):</span> <code className="font-bold">docker run -d -p 8085:80 --name mi-posventa posventa-app</code></div>
-              <div><span className="text-slate-500 font-sans">Opción B (Puerto 3001):</span> <code className="font-bold">docker run -d -p 3001:80 --name mi-posventa posventa-app</code></div>
-              <div><span className="text-slate-500 font-sans">Opción C (Puerto 8888):</span> <code className="font-bold">docker run -d -p 8888:80 --name mi-posventa posventa-app</code></div>
+              <div><span className="text-slate-700 font-sans">Opción A (Puerto 8085):</span> <code className="font-bold">docker run -d -p 8085:80 --name mi-posventa posventa-app</code></div>
+              <div><span className="text-slate-700 font-sans">Opción B (Puerto 3001):</span> <code className="font-bold">docker run -d -p 3001:80 --name mi-posventa posventa-app</code></div>
+              <div><span className="text-slate-700 font-sans">Opción C (Puerto 8888):</span> <code className="font-bold">docker run -d -p 8888:80 --name mi-posventa posventa-app</code></div>
             </div>
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-sky-800 uppercase">
+            <SectionHeading className="text-xs font-mono font-bold text-sky-800 uppercase">
               docker-compose.yml (Orquestación de Multi-Contenedores)
-            </span>
+            </SectionHeading>
             <button
+              type="button"
               onClick={() => copyToClipboard(dockerComposeSnippet, 'compose')}
-              className="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+              className="px-3 py-1.5 min-h-8 bg-white hover:bg-slate-100 border border-slate-500 text-slate-800 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
             >
-              {copiedKey === 'compose' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedKey === 'compose' ? <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
               <span>{copiedKey === 'compose' ? 'Copiado' : 'Copiar docker-compose.yml'}</span>
             </button>
           </div>
@@ -861,24 +923,30 @@ COMMIT;`;
       )}
 
       {activeTab === 'nginx' && (
-        <div className="mt-5 space-y-4">
+        <div
+          id="devops-panel-nginx"
+          role="tabpanel"
+          aria-labelledby="devops-tab-nginx"
+          className="mt-5 space-y-4"
+        >
           <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-xs">
-            <span className="font-bold text-emerald-800 block mb-1">
+            <span className="font-bold text-emerald-900 block mb-1">
               ✓ Solución al error: &quot;host not found in upstream restoxyz-backend in default.conf:15&quot;
             </span>
-            <p className="text-emerald-700 leading-relaxed">
+            <p className="text-emerald-800 leading-relaxed">
               El error se producía porque Nginx intentaba resolver el host estático <code className="bg-emerald-100 px-1 rounded font-mono">restoxyz-backend</code> al arrancar el contenedor. Al cambiarlo por una variable con <code className="bg-emerald-100 px-1 rounded font-mono">resolver 127.0.0.11</code> y respuesta de contingencia, Nginx ya no se detiene y arranca perfectamente de inmediato.
             </p>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-teal-800 uppercase">
+            <SectionHeading className="text-xs font-mono font-bold text-teal-800 uppercase">
               nginx.conf (Configuración Corregida)
-            </span>
+            </SectionHeading>
             <button
+              type="button"
               onClick={() => copyToClipboard(nginxSnippet, 'nginx')}
-              className="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+              className="px-3 py-1.5 min-h-8 bg-white hover:bg-slate-100 border border-slate-500 text-slate-800 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
             >
-              {copiedKey === 'nginx' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedKey === 'nginx' ? <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
               <span>{copiedKey === 'nginx' ? 'Copiado' : 'Copiar nginx.conf'}</span>
             </button>
           </div>
@@ -889,16 +957,22 @@ COMMIT;`;
       )}
 
       {activeTab === 's3' && (
-        <div className="mt-5 space-y-4">
+        <div
+          id="devops-panel-s3"
+          role="tabpanel"
+          aria-labelledby="devops-tab-s3"
+          className="mt-5 space-y-4"
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-amber-800 uppercase">
+            <SectionHeading className="text-xs font-mono font-bold text-amber-800 uppercase">
               Dockerfile (Multi-Stage Build para Producción)
-            </span>
+            </SectionHeading>
             <button
+              type="button"
               onClick={() => copyToClipboard(dockerfileSnippet, 'dockerfile')}
-              className="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+              className="px-3 py-1.5 min-h-8 bg-white hover:bg-slate-100 border border-slate-500 text-slate-800 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
             >
-              {copiedKey === 'dockerfile' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedKey === 'dockerfile' ? <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
               <span>{copiedKey === 'dockerfile' ? 'Copiado' : 'Copiar Dockerfile'}</span>
             </button>
           </div>
@@ -909,16 +983,22 @@ COMMIT;`;
       )}
 
       {activeTab === 'cicd' && (
-        <div className="mt-5 space-y-4">
+        <div
+          id="devops-panel-cicd"
+          role="tabpanel"
+          aria-labelledby="devops-tab-cicd"
+          className="mt-5 space-y-4"
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-purple-800 uppercase">
+            <SectionHeading className="text-xs font-mono font-bold text-purple-800 uppercase">
               .github/workflows/ci-cd.yml (Pipeline Automatizado)
-            </span>
+            </SectionHeading>
             <button
+              type="button"
               onClick={() => copyToClipboard(cicdSnippet, 'cicd')}
-              className="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+              className="px-3 py-1.5 min-h-8 bg-white hover:bg-slate-100 border border-slate-500 text-slate-800 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
             >
-              {copiedKey === 'cicd' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedKey === 'cicd' ? <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
               <span>{copiedKey === 'cicd' ? 'Copiado' : 'Copiar Pipeline CI/CD'}</span>
             </button>
           </div>
@@ -929,16 +1009,22 @@ COMMIT;`;
       )}
 
       {activeTab === 'backend' && (
-        <div className="mt-5 space-y-4">
+        <div
+          id="devops-panel-backend"
+          role="tabpanel"
+          aria-labelledby="devops-tab-backend"
+          className="mt-5 space-y-4"
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-slate-800 uppercase">
+            <SectionHeading className="text-xs font-mono font-bold text-slate-800 uppercase">
               Program.cs (Backend C# .NET 8 WebAPI + SignalR + S3 Client)
-            </span>
+            </SectionHeading>
             <button
+              type="button"
               onClick={() => copyToClipboard(csharpSnippet, 'csharp')}
-              className="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+              className="px-3 py-1.5 min-h-8 bg-white hover:bg-slate-100 border border-slate-500 text-slate-800 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
             >
-              {copiedKey === 'csharp' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedKey === 'csharp' ? <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
               <span>{copiedKey === 'csharp' ? 'Copiado' : 'Copiar Program.cs'}</span>
             </button>
           </div>
@@ -949,28 +1035,35 @@ COMMIT;`;
       )}
 
       {activeTab === 'schema' && (
-        <div className="mt-5 space-y-4">
+        <div
+          id="devops-panel-schema"
+          role="tabpanel"
+          aria-labelledby="devops-tab-schema"
+          className="mt-5 space-y-4"
+        >
           {/* Sub-tabs: DDL vs Seed Data */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
             <div className="flex items-center gap-2">
               <button
                 type="button"
+                aria-pressed={schemaSubTab === 'ddl'}
                 onClick={() => setSchemaSubTab('ddl')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`px-3 py-1.5 min-h-8 rounded-lg text-xs font-bold transition cursor-pointer border ${
                   schemaSubTab === 'ddl'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                    ? 'bg-indigo-700 border-indigo-700 text-white shadow-xs'
+                    : 'bg-slate-100 border-slate-500 hover:bg-slate-200 text-slate-800'
                 }`}
               >
                 1. Esquema DDL (database/schema.sql)
               </button>
               <button
                 type="button"
+                aria-pressed={schemaSubTab === 'seed'}
                 onClick={() => setSchemaSubTab('seed')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`px-3 py-1.5 min-h-8 rounded-lg text-xs font-bold transition cursor-pointer border ${
                   schemaSubTab === 'seed'
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                    ? 'bg-emerald-700 border-emerald-700 text-white shadow-xs'
+                    : 'bg-slate-100 border-slate-500 hover:bg-slate-200 text-slate-800'
                 }`}
               >
                 2. Datos de Prueba (database/seed.sql)
@@ -978,19 +1071,20 @@ COMMIT;`;
             </div>
 
             <button
+              type="button"
               onClick={() =>
                 copyToClipboard(
                   schemaSubTab === 'ddl' ? sqlSchemaSnippet : sqlSeedSnippet,
                   schemaSubTab === 'ddl' ? 'schema_ddl' : 'schema_seed'
                 )
               }
-              className="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+              className="px-3 py-1.5 min-h-8 bg-white hover:bg-slate-100 border border-slate-500 text-slate-800 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
             >
               {(schemaSubTab === 'ddl' && copiedKey === 'schema_ddl') ||
               (schemaSubTab === 'seed' && copiedKey === 'schema_seed') ? (
-                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
               ) : (
-                <Copy className="w-3.5 h-3.5" />
+                <Copy className="w-3.5 h-3.5" aria-hidden="true" />
               )}
               <span>
                 {schemaSubTab === 'ddl'
